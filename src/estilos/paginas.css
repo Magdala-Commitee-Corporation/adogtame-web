@@ -86,3 +86,6 @@
 .lista-catalogo__nombre { font-weight: 700; }
 
 .solicitud__foto { width: 160px; height: 120px; min-height: 0; border-radius: 10px; margin-top: .5rem; }
+
+/* Correos y mensajes largos no deben ensanchar la página en pantallas estrechas */
+.solicitud, .fila-solicitud, .lista-simple li, .mensaje { overflow-wrap: anywhere; min-width: 0; }
