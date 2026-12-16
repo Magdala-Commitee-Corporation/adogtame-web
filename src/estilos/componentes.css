@@ -1,0 +1,146 @@
+/* Componentes reutilizables */
+
+/* Botones */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 700;
+  min-height: 44px; padding: 0.6em 1.3em; border-radius: 999px; border: 2px solid var(--primario);
+  background: var(--primario); color: #fff; text-decoration: none; cursor: pointer; transition: background 0.15s;
+}
+.boton:hover { background: var(--primario-oscuro); border-color: var(--primario-oscuro); color: #fff; }
+.boton:disabled, .boton--inactivo { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
+.boton--secundario { background: var(--superficie); color: var(--primario-oscuro); }
+.boton--secundario:hover { background: var(--primario-suave); color: var(--primario-oscuro); border-color: var(--primario); }
+.boton--peligro { background: var(--peligro); border-color: var(--peligro); }
+.boton--peligro:hover { background: #8e1d17; border-color: #8e1d17; }
+.boton--peligro-suave { background: var(--superficie); color: var(--peligro); border-color: var(--peligro); }
+.boton--peligro-suave:hover { background: var(--peligro-suave); color: var(--peligro); border-color: var(--peligro); }
+.boton--pequeno { min-height: 40px; padding: 0.35em 1em; font-size: 0.9rem; }
+.boton--ancho { width: 100%; }
+.boton-icono {
+  min-width: 36px; min-height: 36px; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie);
+  color: var(--texto); cursor: pointer; font: inherit; line-height: 1;
+}
+.boton-icono:disabled { opacity: 0.4; cursor: not-allowed; }
+.fila-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 12px; }
+
+/* Formularios */
+.formulario { display: flex; flex-direction: column; gap: 14px; }
+.formulario__fila { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .formulario__fila { grid-template-columns: 1fr 1fr; } }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.campo > label, .campo > legend { font-weight: 700; font-size: 0.95rem; padding: 0; }
+.campo__req { color: var(--peligro); }
+.campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .campo select, .campo textarea {
+  font: inherit; color: var(--texto); background: var(--superficie); border: 2px solid var(--borde); border-radius: var(--radio-sm);
+  padding: 0.6em 0.8em; min-height: 44px; width: 100%;
+}
+.campo input[readonly] { background: var(--crema-2); color: var(--texto-suave); }
+.campo textarea { resize: vertical; }
+.campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible { outline: none; border-color: #1f5fbf; box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.3); }
+.campo--error input, .campo--error select, .campo--error textarea { border-color: var(--peligro); }
+.campo__ayuda { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.campo__error { margin: 0; font-size: 0.875rem; color: var(--peligro); font-weight: 600; }
+.campo--casilla { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campo--casilla input { width: 22px; height: 22px; accent-color: var(--primario); }
+.campo--casilla > label { font-weight: 600; }
+.campo--casilla .campo__error { flex-basis: 100%; }
+.pagina-estrecha { max-width: 480px; margin-inline: auto; }
+.pagina-media { max-width: 760px; margin-inline: auto; }
+.enlaces-formulario { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; font-size: 0.95rem; }
+
+/* Cajas y alertas */
+.caja { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; margin-block: 16px; box-shadow: var(--sombra); }
+.caja h2 { font-size: 1.15rem; }
+.caja--peligro { border-color: var(--peligro); background: #fffafa; }
+.caja--aviso { background: var(--aviso-suave); border-color: #ecd28a; }
+.caja--salud { background: var(--acento-suave); border-color: #b4d9ce; }
+.caja--demo { background: var(--aviso-suave); border-style: dashed; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.alerta { padding: 12px 14px; border-radius: var(--radio-sm); margin-block: 12px; border: 1px solid; }
+.alerta--error { background: var(--peligro-suave); border-color: #e9aaa5; color: #7a1812; }
+.alerta--exito { background: var(--acento-suave); border-color: #9ccfc2; color: #17483d; }
+.alerta--info { background: var(--aviso-suave); border-color: #ecd28a; color: var(--aviso); }
+.nota { color: var(--texto-suave); font-size: 0.92rem; }
+.lista-simple { list-style: none; padding: 0; margin: 0 0 0.8em; }
+.lista-simple li { margin-bottom: 4px; }
+
+/* Estados de carga, vacío y error */
+.estado { text-align: center; padding: 40px 16px; color: var(--texto-suave); }
+.estado h2 { color: var(--texto); }
+.estado__icono { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+.estado--error { background: var(--peligro-suave); border-radius: var(--radio); color: #7a1812; }
+.estado--error h2 { color: #7a1812; }
+.spinner {
+  display: inline-block; width: 36px; height: 36px; border: 4px solid var(--primario-suave); border-top-color: var(--primario);
+  border-radius: 50%; animation: giro 0.8s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+
+/* Insignias */
+.insignia { display: inline-block; padding: 0.1em 0.7em; border-radius: 999px; background: var(--primario-suave); color: var(--primario-oscuro); font-size: 0.8rem; font-weight: 700; }
+.insignia--adoptado { position: absolute; top: 10px; left: 10px; background: var(--acento); color: #fff; font-size: 0.85rem; padding: 0.25em 0.9em; }
+.insignia--verificado { background: var(--acento-suave); color: #17483d; }
+.insignia--peligro { background: var(--peligro-suave); color: var(--peligro); }
+.insignia--segunda { top: 44px; }
+.ficha .insignia--adoptado { position: static; }
+.estado-pill { display: inline-block; padding: 0.15em 0.8em; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+.estado-pill--pendiente { background: var(--aviso-suave); color: var(--aviso); }
+.estado-pill--aceptada { background: var(--acento-suave); color: #17483d; }
+.estado-pill--rechazada, .estado-pill--cancelada { background: #eee5dc; color: var(--texto-suave); }
+
+/* Diálogo de confirmación */
+.dialogo { border: 0; border-radius: var(--radio); padding: 0; max-width: min(460px, calc(100vw - 32px)); width: 100%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); color: var(--texto); }
+.dialogo::backdrop { background: rgba(58, 42, 32, 0.55); }
+.dialogo__cuerpo { padding: 20px; }
+.dialogo__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dialogo__mensaje ul { padding-left: 1.2em; margin-top: 0; }
+.avisos { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 150; display: flex; justify-content: center; pointer-events: none; }
+.aviso-flotante {
+  pointer-events: auto; margin: 0; background: var(--texto); color: #fff; padding: 0.7em 0.7em 0.7em 1.2em; border-radius: 999px;
+  display: flex; align-items: center; gap: 10px; box-shadow: var(--sombra); max-width: 560px;
+}
+.aviso-flotante .boton-icono { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); flex: none; }
+
+/* Fotos */
+.foto { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--crema-2); }
+.foto--vacia { display: grid; place-items: center; font-size: 3rem; min-height: 120px; }
+
+/* Tarjetas de perros */
+.rejilla-perros { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 520px) { .rejilla-perros { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 860px) { .rejilla-perros { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1100px) { .rejilla-perros { grid-template-columns: repeat(4, 1fr); } }
+.tarjeta-perro { position: relative; display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra); }
+.tarjeta-perro__foto { position: relative; aspect-ratio: 4 / 3; background: var(--crema-2); }
+.tarjeta-perro__enlace { display: block; }
+.tarjeta-perro__fav {
+  position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.92);
+  font-size: 1.5rem; color: var(--primario); cursor: pointer; box-shadow: var(--sombra);
+}
+.tarjeta-perro__fav.activo { background: var(--primario); color: #fff; }
+.tarjeta-perro__cuerpo { padding: 12px 14px 14px; display: flex; flex-direction: column; flex: 1; }
+.tarjeta-perro__cuerpo h3 { margin-bottom: 2px; }
+.tarjeta-perro__cuerpo h3 a { color: var(--texto); text-decoration: none; }
+.tarjeta-perro__cuerpo h3 a:hover { color: var(--primario); }
+.tarjeta-perro__datos, .tarjeta-perro__raza { margin: 0; color: var(--texto-suave); font-size: 0.92rem; }
+.tarjeta-perro__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.recomendacion { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borde); font-size: 0.92rem; }
+.recomendacion h4 { color: var(--acento); margin-bottom: 2px; }
+.recomendacion h4:not(:first-child) { color: var(--aviso); }
+.recomendacion p { margin-bottom: 8px; }
+
+/* Tablas que se vuelven tarjetas en móvil */
+.tabla-envoltura { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; background: var(--superficie); }
+.tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.tabla tr { display: block; border: 1px solid var(--borde); border-radius: var(--radio); margin-bottom: 12px; padding: 8px 12px; }
+.tabla td { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; word-break: break-word; }
+.tabla td::before { content: attr(data-etiqueta); font-weight: 700; color: var(--texto-suave); }
+.tabla__acciones { flex-wrap: wrap; justify-content: flex-start !important; gap: 8px !important; }
+.tabla__acciones::before { content: none !important; }
+@media (min-width: 760px) {
+  .tabla thead { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
+  .tabla tr { display: table-row; border: 0; border-bottom: 1px solid var(--borde); margin: 0; padding: 0; border-radius: 0; }
+  .tabla th, .tabla td { display: table-cell; padding: 10px 8px; text-align: left; }
+  .tabla td::before { content: none; }
+}

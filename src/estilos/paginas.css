@@ -1,0 +1,86 @@
+/* Estilos específicos de pantallas */
+
+.titulo-pagina { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.titulo-pagina h1 { margin: 0; }
+.titulo-pagina__sub { margin: 4px 0 0; color: var(--texto-suave); }
+.migas { margin-bottom: 4px; font-size: 0.92rem; }
+.conteo { color: var(--texto-suave); margin-bottom: 8px; }
+
+.hero {
+  background: linear-gradient(135deg, var(--primario-suave), var(--crema-2)); border-radius: var(--radio); padding: 24px 18px; margin-bottom: 16px; text-align: center;
+}
+.hero h1 { font-size: 1.6rem; color: var(--primario-oscuro); }
+.hero p { margin: 0; color: var(--texto-suave); }
+@media (min-width: 760px) { .hero { padding: 40px 24px; } .hero h1 { font-size: 2.3rem; } }
+
+.filtros { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); margin-bottom: 20px; }
+.filtros > summary { cursor: pointer; padding: 14px 16px; font-weight: 800; min-height: 48px; }
+.filtros__form { display: grid; gap: 12px; padding: 0 16px 16px; grid-template-columns: 1fr; }
+.filtros__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 560px) { .filtros__form { grid-template-columns: repeat(2, 1fr); } .filtros__acciones { grid-column: 1 / -1; } }
+@media (min-width: 900px) { .filtros__form { grid-template-columns: repeat(4, 1fr); } }
+
+/* Ficha del perro */
+.ficha__insignias { display: flex; gap: 8px; margin-bottom: 8px; }
+.ficha__cuerpo { display: grid; gap: 20px; grid-template-columns: 1fr; margin-bottom: 8px; }
+@media (min-width: 860px) { .ficha__cuerpo { grid-template-columns: 1.1fr 1fr; align-items: start; } }
+.galeria__principal { aspect-ratio: 4 / 3; border-radius: var(--radio); overflow: hidden; background: var(--crema-2); border: 1px solid var(--borde); }
+.galeria__miniaturas { display: flex; gap: 8px; list-style: none; padding: 0; margin: 8px 0 0; overflow-x: auto; }
+.galeria__miniaturas button { border: 2px solid transparent; border-radius: var(--radio-sm); padding: 0; background: none; cursor: pointer; width: 72px; height: 56px; overflow: hidden; }
+.galeria__miniaturas button[aria-current="true"] { border-color: var(--primario); }
+.galeria__miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; }
+.dato { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-sm); padding: 8px 12px; }
+.dato dt { font-size: 0.78rem; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.04em; }
+.dato dd { margin: 0; font-weight: 700; }
+.texto-largo { white-space: pre-line; overflow-wrap: anywhere; }
+.publicador { display: flex; gap: 14px; align-items: flex-start; }
+.publicador__foto { width: 64px; height: 64px; min-height: 0; border-radius: 50%; flex: none; font-size: 1.6rem; }
+.ficha__acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+/* Perfiles */
+.rejilla-perfiles { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .rejilla-perfiles { grid-template-columns: repeat(2, 1fr); } }
+.tarjeta-perfil { display: flex; gap: 14px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px; box-shadow: var(--sombra); }
+.tarjeta-perfil__foto { width: 64px; height: 64px; min-height: 0; border-radius: 50%; flex: none; font-size: 1.6rem; }
+.tarjeta-perfil h2 { font-size: 1.1rem; margin-bottom: 4px; }
+.recorte { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 0; }
+
+/* Solicitudes */
+.lista-tarjetas { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.fila-solicitud, .solicitud { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; box-shadow: var(--sombra); }
+.solicitud { flex-direction: column; align-items: stretch; }
+.solicitud h2 { font-size: 1.1rem; margin-bottom: 2px; }
+.solicitud__perro { display: flex; gap: 12px; align-items: center; }
+.fila-solicitud__foto { width: 72px; height: 72px; min-height: 0; border-radius: var(--radio-sm); flex: none; font-size: 1.6rem; }
+.fila-solicitud__info { flex: 1; min-width: 160px; }
+.fila-solicitud__info h2 { font-size: 1.1rem; margin-bottom: 2px; }
+.mensaje { background: var(--crema-2); border-left: 4px solid var(--primario); padding: 8px 12px; border-radius: 0 var(--radio-sm) var(--radio-sm) 0; font-size: 0.92rem; }
+
+/* Test */
+.pregunta { border: 1px solid var(--borde); background: var(--superficie); border-radius: var(--radio); padding: 14px; margin: 0 0 14px; }
+.pregunta legend { font-weight: 800; padding: 0 6px; }
+.pregunta__n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primario); color: #fff; font-size: 0.85rem; margin-right: 4px; }
+.opciones { display: grid; gap: 8px; margin-top: 8px; }
+@media (min-width: 560px) { .opciones { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+.opcion { position: relative; }
+.opcion input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
+.opcion label { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 0.5em 0.8em; border: 2px solid var(--borde); border-radius: var(--radio-sm); font-weight: 700; background: var(--crema); }
+.opcion input:checked + label { border-color: var(--primario); background: var(--primario-suave); color: var(--primario-oscuro); }
+.opcion input:focus-visible + label { box-shadow: var(--foco); }
+.progreso { font-weight: 700; color: var(--texto-suave); }
+
+/* Formulario de perro: fotos */
+.gestor-fotos__lista { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.gestor-fotos__lista li { position: relative; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-sm); padding: 6px; }
+.gestor-fotos__lista img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; }
+.gestor-fotos__lista .insignia { position: absolute; top: 10px; left: 10px; }
+.gestor-fotos__botones { display: flex; justify-content: space-between; margin-top: 6px; }
+.gestor-fotos label.boton { align-self: flex-start; }
+
+/* Administración */
+.barra-busqueda { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+.barra-busqueda .campo { flex: 1; min-width: 200px; }
+.lista-catalogo { list-style: none; padding: 0; margin: 0; }
+.lista-catalogo li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+.lista-catalogo__nombre { font-weight: 700; }
