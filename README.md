@@ -61,3 +61,11 @@ Las rutas de API están **solo** en `src/api/rutas.ts` (siguen `adog_MS.md`; las
 ## Pendientes de Fred
 
 Quedan marcados con `// TODO(Fred): ADO-xx`: página 404 (ADO-34, comodín del router en `src/App.tsx`) y pie de página (ADO-35, `src/componentes/Layout.tsx`). Las tareas ADO-36, ADO-37 y ADO-38 no se tocaron.
+
+## CI/CD y pruebas
+
+- **Pruebas:** la web aún no tiene pruebas automáticas; las convenciones de los demás repos están en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md).
+- **CI** (`.github/workflows/ci.yml`): en cada *push* y *pull request* a `dev` o `main` corre `npm ci` con Node 20.
+- **Calidad:** el CI corre `npm run lint` y `npm run build` (incluye `tsc -b`).
+- **Despliegue a `dev`:** al unir a `dev`, el CI espera las pruebas y ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).
+- **Producción:** el trabajo `deploy-prod` (rama `main`) está **desactivado**: solo corre si la variable `DEPLOY_PROD` vale `true` y existe `AWS_DEPLOY_ROLE_ARN_PROD`.
