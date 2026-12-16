@@ -80,7 +80,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const olvidar = useCallback(() => setUsuario(null), []);
+  const olvidar = useCallback(() => {
+    marcarSalida();
+    setUsuario(null);
+  }, []);
 
   const valor = useMemo<ValorSesion>(
     () => ({ usuario, rol: usuario?.rol, cargando, nombre: nombreDe(usuario), iniciar, cerrar, recargar, olvidar, puede }),
