@@ -2,9 +2,7 @@
  * Todas las rutas de API que usa el frontend, en un solo archivo.
  * Siguen adog_MS.md §3.3, §4.3, §5.3, §5.4 y §6.3 con el prefijo `/api/<servicio>`
  * (el Router de CloudFront quita ese prefijo antes de llegar a cada servicio).
- *
- * Las marcadas con `SUPUESTO` no están en la especificación y deben alinearse
- * con los servicios reales en la integración.
+ * Verificadas contra los servicios desplegados en dev (README de cada microservicio).
  */
 
 const AUTH = "/api/auth";
@@ -16,6 +14,7 @@ export const rutas = {
   auth: {
     registro: `${AUTH}/register`, // POST RF-05
     confirmarCorreo: `${AUTH}/email/confirm`, // POST RF-05
+    reenviarConfirmacion: `${AUTH}/email/resend`, // POST RF-05 { correo } -> 204 siempre
     login: `${AUTH}/login`, // POST RF-07
     logout: `${AUTH}/logout`, // POST RF-34 { todas }
     olvidoContrasena: `${AUTH}/password/forgot`, // POST RF-08
@@ -23,6 +22,7 @@ export const rutas = {
     definirContrasena: `${AUTH}/password/define`, // POST RF-25, RF-26
     cambiarContrasena: `${AUTH}/me/password`, // PUT RF-10
     yo: `${AUTH}/me`, // GET, PUT (RF-09), DELETE (RF-11)
+    fotoPerfil: `${AUTH}/me/photo`, // POST RF-09 multipart `file` -> cuenta con perfil.fotoUrl
     cambiarCorreo: `${AUTH}/me/email`, // POST RF-31
     confirmarCambioCorreo: `${AUTH}/me/email/confirm`, // POST RF-31
     rescatistas: `${AUTH}/rescuers`, // GET RF-03
@@ -33,9 +33,9 @@ export const rutas = {
     restaurarUsuario: (id: string) => `${AUTH}/users/${id}/restore`, // POST RF-28
   },
   dogs: {
-    listado: DOGS, // GET RF-01 (admin: ?incluirEliminados=true, SUPUESTO para RF-29), POST RF-19
+    listado: DOGS, // GET RF-01 (admin: ?incluirEliminados=true, RF-29), POST RF-19
     perro: (id: string) => `${DOGS}/${id}`, // GET RF-02, PUT RF-20, DELETE RF-21
-    fotosTemporales: `${DOGS}/photos`, // POST SUPUESTO: foto suelta antes de crear el perro (PLAN.md, almacenamiento)
+    fotosTemporales: `${DOGS}/photos`, // POST multipart `file` -> { clave } en tmp/; luego `fotos: [clave]` al crear o editar
     fotosDePerro: (id: string) => `${DOGS}/${id}/photos`, // POST RF-20
     estado: (id: string) => `${DOGS}/${id}/status`, // PUT RF-23
     favorito: (id: string) => `${DOGS}/${id}/favorite`, // PUT y DELETE RF-12
@@ -54,7 +54,9 @@ export const rutas = {
     aceptarAdopcion: (id: string) => `${REQ}/adoptions/${id}/accept`, // POST RF-22
     rechazarAdopcion: (id: string) => `${REQ}/adoptions/${id}/reject`, // POST RF-22
     verificacionRefugio: `${REQ}/verifications/shelter`, // POST RF-06
+    fotoRefugio: `${REQ}/verifications/shelter/photo`, // POST multipart `foto` -> { clave } para `fotoClave`
     verificacionRescatista: `${REQ}/verifications/rescuer`, // POST RF-24
+    miVerificacion: `${REQ}/verifications/mine`, // GET -> { solicitud: null | {...} }
     verificaciones: `${REQ}/verifications`, // GET RF-25
     aprobarVerificacion: (id: string) => `${REQ}/verifications/${id}/approve`, // POST RF-25
     rechazarVerificacion: (id: string) => `${REQ}/verifications/${id}/reject`, // POST RF-25

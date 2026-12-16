@@ -144,3 +144,9 @@
   .tabla th, .tabla td { display: table-cell; padding: 10px 8px; text-align: left; }
   .tabla td::before { content: none; }
 }
+
+/* Selector de una sola foto (perfil, refugio) */
+.selector-foto__etiqueta { font-weight: 600; }
+.selector-foto__fila { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.selector-foto__vista { width: 96px; height: 96px; min-height: 0; flex: none; border-radius: 12px; font-size: 2rem; object-fit: cover; }
+.selector-foto__vista--redonda { border-radius: 50%; }

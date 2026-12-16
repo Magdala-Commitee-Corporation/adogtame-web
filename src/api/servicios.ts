@@ -1,13 +1,17 @@
 import { http, type OpcionesPeticion } from "./cliente.ts";
 import { PREFIJO_FOTOS, rutas } from "./rutas.ts";
 import type {
+  EstadoPerro,
   FiltrosPerros,
   FormularioPerro,
   ItemCatalogo,
   Perro,
   PerfilPublico,
   PerfilResumen,
+  PaginaPerros,
   PerroResumen,
+  MiVerificacion,
+  RespuestaLogin,
   RespuestaRecomendaciones,
   RespuestasTest,
   Rol,
@@ -20,7 +24,7 @@ import type {
 
 type Op = Pick<OpcionesPeticion, "signal">;
 
-/** Las listas pueden llegar como arreglo o como `{ items }`. */
+/** Las listas llegan como arreglo o, las de perros, como `{ items, total, pagina, limite }`. */
 export function lista<T>(x: unknown): T[] {
   if (Array.isArray(x)) return x as T[];
   if (x && typeof x === "object") {
@@ -40,7 +44,9 @@ export const authApi = {
   registrar: (d: { nombre: string; correo: string; contrasena: string; telefono: string; fechaNacimiento: string }) =>
     http.post(rutas.auth.registro, d, { sin401: true }),
   confirmarCorreo: (token: string) => http.post(rutas.auth.confirmarCorreo, { token }, { sin401: true }),
-  login: (correo: string, contrasena: string) => http.post<Usuario>(rutas.auth.login, { correo, contrasena }, { sin401: true }),
+  /** Responde 204 exista o no la cuenta (no revela si el correo está registrado). */
+  reenviarConfirmacion: (correo: string) => http.post(rutas.auth.reenviarConfirmacion, { correo }, { sin401: true }),
+  login: (correo: string, contrasena: string) => http.post<RespuestaLogin>(rutas.auth.login, { correo, contrasena }, { sin401: true }),
   logout: (todas: boolean) => http.post(rutas.auth.logout, { todas }, { sin401: true }),
   olvidoContrasena: (correo: string) => http.post(rutas.auth.olvidoContrasena, { correo }, { sin401: true }),
   restablecerContrasena: (token: string, contrasena: string) =>
@@ -51,6 +57,8 @@ export const authApi = {
     http.put(rutas.auth.cambiarContrasena, { contrasenaActual, contrasenaNueva }),
   yo: (op?: Op) => http.get<Usuario>(rutas.auth.yo, { ...op, sin401: true, silenciosa: true }),
   actualizarPerfil: (d: Record<string, unknown>) => http.put<Usuario>(rutas.auth.yo, d),
+  /** Foto de perfil (multipart `file`): devuelve la cuenta con `perfil.fotoUrl`. */
+  subirFotoPerfil: (archivo: File) => http.post<Usuario>(rutas.auth.fotoPerfil, undefined, { archivo }),
   cambiarCorreo: (contrasenaActual: string, correoNuevo: string) =>
     http.post(rutas.auth.cambiarCorreo, { contrasenaActual, correoNuevo }),
   confirmarCambioCorreo: (token: string) => http.post(rutas.auth.confirmarCambioCorreo, { token }, { sin401: true }),
@@ -67,15 +75,18 @@ export const authApi = {
 };
 
 export const dogsApi = {
-  listar: async (f: FiltrosPerros & { incluirEliminados?: boolean }, op?: Op) =>
-    lista<PerroResumen>(await http.get(rutas.dogs.listado, { ...op, consulta: { ...f } })),
+  listar: async (f: FiltrosPerros & { incluirEliminados?: boolean; pagina?: number; limite?: number }, op?: Op): Promise<PaginaPerros> => {
+    const r = await http.get<PaginaPerros | PerroResumen[]>(rutas.dogs.listado, { ...op, consulta: { ...f } });
+    if (Array.isArray(r)) return { items: r, total: r.length, pagina: 1, limite: r.length };
+    return { items: lista<PerroResumen>(r), total: r.total ?? 0, pagina: r.pagina ?? 1, limite: r.limite ?? 100 };
+  },
   obtener: (id: string, op?: Op) => http.get<Perro>(rutas.dogs.perro(id), op),
   crear: (d: FormularioPerro) => http.post<Perro>(rutas.dogs.listado, d),
   editar: (id: string, d: FormularioPerro) => http.put<Perro>(rutas.dogs.perro(id), d),
   eliminar: (id: string) => http.delete(rutas.dogs.perro(id)),
   subirFoto: (archivo: File, idPerro?: string) =>
     http.post<{ clave: string }>(idPerro ? rutas.dogs.fotosDePerro(idPerro) : rutas.dogs.fotosTemporales, undefined, { archivo }),
-  cambiarEstado: (id: string, estado: "disponible" | "adoptado") => http.put(rutas.dogs.estado(id), { estado }),
+  cambiarEstado: (id: string, estado: "disponible" | "adoptado") => http.put<{ idPerro: string; estado: EstadoPerro }>(rutas.dogs.estado(id), { estado }),
   marcarFavorito: (id: string) => http.put(rutas.dogs.favorito(id)),
   quitarFavorito: (id: string) => http.delete(rutas.dogs.favorito(id)),
   favoritos: async (op?: Op) => lista<PerroResumen>(await http.get(rutas.dogs.favoritos, op)),
@@ -98,6 +109,10 @@ export const requestsApi = {
   aceptar: (id: string) => http.post(rutas.requests.aceptarAdopcion(id)),
   rechazar: (id: string) => http.post(rutas.requests.rechazarAdopcion(id)),
   solicitarRefugio: (d: Record<string, unknown>) => http.post(rutas.requests.verificacionRefugio, d, { sin401: true }),
+  /** Foto opcional del refugio (multipart `foto`): devuelve la clave para `fotoClave`. */
+  subirFotoRefugio: (archivo: File) =>
+    http.post<{ clave: string }>(rutas.requests.fotoRefugio, undefined, { archivo, campoArchivo: "foto", sin401: true }),
+  miVerificacion: async (op?: Op) => (await http.get<{ solicitud: MiVerificacion | null }>(rutas.requests.miVerificacion, op)).solicitud,
   solicitarRescatista: () => http.post(rutas.requests.verificacionRescatista),
   verificaciones: async (op?: Op) => lista<SolicitudVerificacion>(await http.get(rutas.requests.verificaciones, op)),
   aprobarVerificacion: (id: string) => http.post(rutas.requests.aprobarVerificacion(id)),

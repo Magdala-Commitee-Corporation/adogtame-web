@@ -123,7 +123,7 @@ export const solicitudes: SolicitudMock[] = [
     mensaje: "Hola, soy Lucía Paredes (0995556677) y quiero adoptar a Canela. Mi perfil: /usuarios/u-lucia", fechaSolicitud: haceDias(1) },
 ];
 
-export const verificaciones: (SolicitudVerificacion & { idUsuario?: string; estado: "pendiente" | "aprobada" | "rechazada" })[] = [
+export const verificaciones: (SolicitudVerificacion & { idUsuario?: string; fechaResolucion?: string })[] = [
   { idSolicitud: "v-1", tipo: "rescatista", estado: "pendiente", fechaSolicitud: haceDias(2), nombre: "Lucía Paredes", correo: "lucia@demo.test", telefono: "0995556677", idUsuario: "u-lucia" },
   { idSolicitud: "v-2", tipo: "refugio", estado: "pendiente", fechaSolicitud: haceDias(1), nombre: "Patitas Felices", correo: "contacto@patitas.example.org", telefono: "0984445566", ubicacion: "Sangolquí", descripcion: "Fundación que cuida perros rescatados de maltrato.", paginaWeb: "https://patitas.example.org" },
 ];

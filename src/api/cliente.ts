@@ -8,6 +8,8 @@ export interface OpcionesPeticion {
   cuerpo?: unknown;
   /** Para subir un archivo: se envía como multipart y se ignora `cuerpo`. */
   archivo?: File;
+  /** Nombre del campo multipart del archivo (por omisión `file`; la foto del refugio usa `foto`). */
+  campoArchivo?: string;
   consulta?: Record<string, string | number | boolean | undefined | null>;
   signal?: AbortSignal;
   tiempoMs?: number;
@@ -69,7 +71,7 @@ export async function peticion<T = void>(metodo: string, ruta: string, op: Opcio
   let body: BodyInit | undefined;
   if (op.archivo) {
     const f = new FormData();
-    f.append("file", op.archivo);
+    f.append(op.campoArchivo ?? "file", op.archivo);
     body = f;
   } else if (op.cuerpo !== undefined) {
     headers["Content-Type"] = "application/json";

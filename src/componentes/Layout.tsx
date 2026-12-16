@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { limpiarSalida } from "../sesion/salida.ts";
 import { useSesion } from "../sesion/useSesion.ts";
 import { ETIQUETA_ROL } from "../util/formato.ts";
 import { useAvisos } from "./useAvisos.ts";
@@ -19,14 +20,12 @@ function Enlace({ a, children, fin }: { a: string; children: React.ReactNode; fi
 /** Navegación: solo muestra lo que el rol actual puede hacer (manejo_roles.md §4). */
 function Navegacion() {
   const { usuario, rol, puede, nombre } = useSesion();
-  const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { cerrar } = useSesion();
 
   async function salir() {
     await cerrar(false).catch(() => undefined);
     avisar("Cerraste tu sesión.");
-    void navegar("/");
   }
 
   return (
@@ -91,6 +90,7 @@ export function Layout() {
 
   // Al cambiar de pantalla: subir y mover el foco al contenido.
   useEffect(() => {
+    limpiarSalida();
     window.scrollTo(0, 0);
     principal.current?.focus({ preventScroll: true });
   }, [pathname]);

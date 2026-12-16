@@ -64,8 +64,15 @@ function resumenPerro(p: PerroMock, c: Ctx) {
   return {
     idPerro: p.idPerro, nombre: p.nombre, fechaNacimiento: p.fechaNacimiento, tamano: p.tamano, sexo: p.sexo, estado: p.estado,
     fotoPrincipal: p.fotos[0] ?? null, raza: { id: p.idRaza, nombre: nombreCatalogo(razas, p.idRaza) }, esFavorito: esFav(c, p.idPerro),
-    eliminado: p.eliminado || !activo(p.idPublicador),
+    eliminado: p.eliminado || !activo(p.idPublicador), idPublicador: p.idPublicador, fechaPublicacion: p.fechaPublicacion,
   };
+}
+
+/** Las listas de perros paginan como el servicio real: `{ items, total, pagina, limite }`. */
+function paginar<T>(lista: T[], c: Ctx) {
+  const limite = Math.min(100, Math.max(1, Number(c.consulta.get("limite")) || 100));
+  const pagina = Math.max(1, Number(c.consulta.get("pagina")) || 1);
+  return { items: lista.slice((pagina - 1) * limite, pagina * limite), total: lista.length, pagina, limite };
 }
 
 function detallePerro(p: PerroMock, c: Ctx) {
@@ -77,7 +84,7 @@ function detallePerro(p: PerroMock, c: Ctx) {
     fechaPublicacion: p.fechaPublicacion, color: { id: p.idColor, nombre: nombreCatalogo(colores, p.idColor) },
     fotos: p.fotos.map((clave, i) => ({ clave, orden: i + 1 })),
     publicador: pub && {
-      idUsuario: pub.idUsuario, nombre: nombreDe(pub), rol: pub.rol,
+      idUsuario: pub.idUsuario, nombre: nombreDe(pub), rol: pub.rol, verificado: pub.rol === "RESCATISTA" || pub.rol === "REFUGIO", fotoUrl: str(pub.perfil.fotoUrl) || null,
       // RN-15: teléfono y correo solo con sesión.
       ...(c.usuario ? { telefono: str(pub.perfil.telefono), correo: pub.correo } : {}),
     },
@@ -110,6 +117,7 @@ function validarPersona(b: Record<string, unknown>, conTelefono = true) {
   if (Object.keys(d).length) throw validacion(d);
 }
 
+const correoEnUso = () => fallo(409, "CORREO_EN_USO", "El correo ya está registrado.", { correo: "El correo ya está registrado." });
 const correoUsado = (correo: string) =>
   usuarios.some((u) => u.correo.toLowerCase() === correo.toLowerCase()) ||
   verificaciones.some((v) => v.estado === "pendiente" && v.tipo === "refugio" && v.correo.toLowerCase() === correo.toLowerCase());
@@ -136,6 +144,8 @@ function recomendar(t: RespuestasTest, c: Ctx) {
     .sort((a, b) => b.puntos - a.puntos)
     .slice(0, 6);
   return {
+    fuente: "respaldo" as const,
+    ...(puntuado.length === 0 ? { mensaje: "Por ahora no hay perros que cumplan tus condiciones. Realiza el test nuevamente o explora el listado de perros." } : {}),
     recomendaciones: puntuado.map(({ p }) => {
       const m = edadMeses(p.fechaNacimiento);
       const porQue = `${p.nombre} es ${p.tamano === "grande" ? "grande y enérgico" : p.tamano === "mediano" ? "de tamaño mediano" : "pequeño"} y su ritmo va con ${
@@ -163,37 +173,59 @@ ruta("POST", "/api/auth/register", (c) => {
   if (!str(b.nombre).trim()) d.nombre = "El nombre es obligatorio.";
   if (!/^09\d{8}$/.test(str(b.telefono))) d.telefono = "El teléfono debe tener 10 dígitos y empezar con 09.";
   if (Object.keys(d).length) throw validacion(d);
-  if (correoUsado(str(b.correo))) throw fallo(409, "CONFLICTO", "El correo ya está registrado");
+  if (correoUsado(str(b.correo))) throw correoEnUso();
   usuarios.push({ idUsuario: nuevoId("u"), correo: str(b.correo), contrasena: str(b.contrasena), rol: "MIEMBRO", eliminado: false, confirmado: false,
     perfil: { nombre: str(b.nombre), telefono: str(b.telefono), fechaNacimiento: str(b.fechaNacimiento) } });
-  return { estado: 201, cuerpo: { mensaje: "Cuenta creada. Revisa tu correo." } };
+  return { estado: 201, cuerpo: { mensaje: "Cuenta creada. Revisa tu correo para confirmarla." } };
 });
+const ENLACE_INVALIDO = "El enlace no es válido o ha caducado.";
 ruta("POST", "/api/auth/email/confirm", (c) => {
-  if (str(c.cuerpo.token) === "invalido" || str(c.cuerpo.token) === "expirado") throw fallo(409, "CONFLICTO", "El enlace no es válido o ya expiró.");
+  if (["invalido", "expirado"].includes(str(c.cuerpo.token))) throw fallo(409, "CONFLICTO", ENLACE_INVALIDO);
+  // Demostración: el enlace confirma la cuenta registrada más reciente que aún no se confirmó.
+  const u = [...usuarios].reverse().find((x) => !x.confirmado && x.contrasena);
+  if (u) u.confirmado = true;
   return { estado: 204 };
 });
+ruta("POST", "/api/auth/email/resend", () => ({ estado: 204 }));
 ruta("POST", "/api/auth/login", (c) => {
   const u = usuarios.find((x) => x.correo.toLowerCase() === str(c.cuerpo.correo).toLowerCase());
-  if (!u || u.eliminado || u.contrasena !== str(c.cuerpo.contrasena)) throw fallo(401, "NO_AUTENTICADO", "Usuario o contraseña incorrectos");
-  if (!u.confirmado) throw fallo(403, "SIN_PERMISO", "Debes confirmar tu correo antes de iniciar sesión");
+  if (!u || u.eliminado || !u.contrasena || u.contrasena !== str(c.cuerpo.contrasena)) throw fallo(401, "NO_AUTENTICADO", "Usuario o contraseña incorrectos.");
+  if (!u.confirmado) throw fallo(401, "NO_AUTENTICADO", "Debes confirmar tu correo antes de iniciar sesión.");
   sessionStorage.setItem(CLAVE_SESION, u.idUsuario);
-  return { estado: 204 };
+  return { idUsuario: u.idUsuario, rol: u.rol };
 });
 ruta("POST", "/api/auth/logout", () => { sessionStorage.removeItem(CLAVE_SESION); return { estado: 204 }; });
 ruta("POST", "/api/auth/password/forgot", () => ({ estado: 204 }));
 const conToken = (c: Ctx) => {
-  if (["invalido", "expirado"].includes(str(c.cuerpo.token))) throw fallo(409, "CONFLICTO", "El enlace no es válido o ya expiró.");
+  if (["invalido", "expirado"].includes(str(c.cuerpo.token))) throw fallo(409, "CONFLICTO", ENLACE_INVALIDO);
   return { estado: 204 };
 };
 ruta("POST", "/api/auth/password/reset", conToken);
-ruta("POST", "/api/auth/password/define", conToken);
+ruta("POST", "/api/auth/password/define", (c) => {
+  conToken(c);
+  // Demostración: define la contraseña de la cuenta creada más reciente que aún no tiene una.
+  const u = [...usuarios].reverse().find((x) => !x.contrasena);
+  if (u) { u.contrasena = str(c.cuerpo.contrasena); u.confirmado = true; }
+  return { estado: 204 };
+});
 ruta("PUT", "/api/auth/me/password", (c) => {
   const u = requiere(c);
   if (u.contrasena !== str(c.cuerpo.contrasenaActual)) throw validacion({ contrasenaActual: "La contraseña actual no es correcta." });
   u.contrasena = str(c.cuerpo.contrasenaNueva);
   return { estado: 204 };
 });
-const publicoDeUsuario = (u: UsuarioMock) => ({ idUsuario: u.idUsuario, correo: u.correo, rol: u.rol, perfil: u.perfil });
+const tipoPerfil = (u: UsuarioMock) => (u.rol === "REFUGIO" ? "refugio" : "persona");
+const publicoDeUsuario = (u: UsuarioMock) => ({
+  idUsuario: u.idUsuario, correo: u.correo, correoConfirmado: u.confirmado, rol: u.rol, nombre: nombreDe(u), telefono: str(u.perfil.telefono),
+  perfil: { tipo: tipoPerfil(u), fotoUrl: null, descripcion: null, ...u.perfil }, eliminado: u.eliminado,
+});
+const cuentaAdmin = (u: UsuarioMock) => ({ ...publicoDeUsuario(u), perfil: { tipo: tipoPerfil(u), fotoUrl: null, ...u.perfil } });
+ruta("POST", "/api/auth/me/photo", (c) => {
+  const u = requiere(c);
+  if (!c.archivo) throw validacion({ file: "Adjunta una imagen." });
+  u.perfil = { ...u.perfil, fotoUrl: c.archivo };
+  return publicoDeUsuario(u);
+});
 ruta("GET", "/api/auth/me", (c) => publicoDeUsuario(requiere(c)));
 ruta("PUT", "/api/auth/me", (c) => {
   const u = requiere(c);
@@ -204,7 +236,8 @@ ruta("PUT", "/api/auth/me", (c) => {
 ruta("DELETE", "/api/auth/me", (c) => {
   const u = requiereRol(c, "MIEMBRO", "RESCATISTA", "REFUGIO");
   u.eliminado = true;
-  solicitudes.filter((s) => s.idSolicitante === u.idUsuario && s.estado === "pendiente").forEach((s) => (s.estado = "cancelada"));
+  for (const p of perros) if (p.idPublicador === u.idUsuario) rechazarPendientes(p.idPerro);
+  solicitudes.filter((s) => s.idSolicitante === u.idUsuario && s.estado === "pendiente").forEach((s) => (s.estado = "rechazada"));
   tests.delete(u.idUsuario);
   sessionStorage.removeItem(CLAVE_SESION);
   return { estado: 204 };
@@ -212,13 +245,14 @@ ruta("DELETE", "/api/auth/me", (c) => {
 ruta("POST", "/api/auth/me/email", (c) => {
   const u = requiere(c);
   if (u.contrasena !== str(c.cuerpo.contrasenaActual)) throw validacion({ contrasenaActual: "La contraseña actual no es correcta." });
-  if (correoUsado(str(c.cuerpo.correoNuevo))) throw validacion({ correoNuevo: "El correo ya está registrado" });
+  if (correoUsado(str(c.cuerpo.correoNuevo))) throw correoEnUso();
   return { estado: 204 };
 });
 ruta("POST", "/api/auth/me/email/confirm", conToken);
 
 const resumenPerfil = (u: UsuarioMock) => ({
-  idUsuario: u.idUsuario, rol: u.rol, nombre: nombreDe(u), descripcion: str(u.perfil.descripcion) || null, ubicacion: str(u.perfil.ubicacion) || null,
+  idUsuario: u.idUsuario, rol: u.rol, nombre: nombreDe(u), fotoUrl: str(u.perfil.fotoUrl) || null,
+  descripcion: str(u.perfil.descripcion) || null, ubicacion: str(u.perfil.ubicacion) || null,
 });
 const verificado = (rol: Rol) => (u: UsuarioMock) => u.rol === rol && !u.eliminado;
 ruta("GET", "/api/auth/rescuers", () => usuarios.filter(verificado("RESCATISTA")).map(resumenPerfil));
@@ -227,7 +261,7 @@ ruta("GET", "/api/auth/users/:id", (c) => {
   const u = usuarioPorId(c.params.id);
   if (!u || (u.eliminado && c.usuario?.rol !== "ADMINISTRADOR")) throw noEncontrado("Usuario no encontrado");
   return {
-    ...resumenPerfil(u), paginaWeb: str(u.perfil.paginaWeb) || null,
+    ...resumenPerfil(u), verificado: u.rol === "RESCATISTA" || u.rol === "REFUGIO", paginaWeb: str(u.perfil.paginaWeb) || null,
     ...(c.usuario ? { telefono: str(u.perfil.telefono), correo: u.correo } : {}),
     perros: perros.filter((p) => p.idPublicador === u.idUsuario && !p.eliminado).map((p) => resumenPerro(p, c)),
   };
@@ -238,16 +272,16 @@ ruta("GET", "/api/auth/users", (c) => {
   const conEliminados = c.consulta.get("incluirEliminados") === "true";
   return usuarios
     .filter((u) => (conEliminados || !u.eliminado) && (!q || nombreDe(u).toLowerCase().includes(q) || u.correo.toLowerCase().includes(q)))
-    .map((u) => ({ idUsuario: u.idUsuario, correo: u.correo, rol: u.rol, nombre: nombreDe(u), telefono: str(u.perfil.telefono), eliminado: u.eliminado, perfil: u.perfil }));
+    .map(cuentaAdmin);
 });
 ruta("POST", "/api/auth/users", (c) => {
   requiereRol(c, "ADMINISTRADOR");
   validarPersona(c.cuerpo);
   const { rol, correo, ...perfil } = c.cuerpo;
-  if (correoUsado(str(correo))) throw validacion({ correo: "El correo ya está registrado" });
+  if (correoUsado(str(correo))) throw correoEnUso();
   const u: UsuarioMock = { idUsuario: nuevoId("u"), correo: str(correo), contrasena: "", rol: rol as Rol, eliminado: false, confirmado: false, perfil };
   usuarios.push(u);
-  return { estado: 201, cuerpo: { idUsuario: u.idUsuario, correo: u.correo, rol: u.rol, nombre: nombreDe(u), telefono: str(perfil.telefono), eliminado: false, perfil } };
+  return { estado: 201, cuerpo: cuentaAdmin(u) };
 });
 ruta("PUT", "/api/auth/users/:id", (c) => {
   requiereRol(c, "ADMINISTRADOR");
@@ -255,39 +289,40 @@ ruta("PUT", "/api/auth/users/:id", (c) => {
   const u = usuarioPorId(c.params.id);
   if (!u) throw noEncontrado("Usuario no encontrado");
   u.perfil = { ...u.perfil, ...c.cuerpo };
-  return { idUsuario: u.idUsuario, correo: u.correo, rol: u.rol, nombre: nombreDe(u), telefono: str(u.perfil.telefono), eliminado: u.eliminado, perfil: u.perfil };
+  return cuentaAdmin(u);
 });
 ruta("DELETE", "/api/auth/users/:id", (c) => {
   const admin = requiereRol(c, "ADMINISTRADOR");
   const u = usuarioPorId(c.params.id);
   if (!u) throw noEncontrado("Usuario no encontrado");
-  if (u.idUsuario === admin.idUsuario) throw fallo(409, "CONFLICTO", "No puedes eliminar tu propia cuenta");
+  if (u.idUsuario === admin.idUsuario) throw fallo(409, "CONFLICTO", "No puedes eliminar tu propia cuenta.");
   u.eliminado = true;
-  solicitudes.filter((s) => s.idSolicitante === u.idUsuario && s.estado === "pendiente").forEach((s) => (s.estado = "cancelada"));
+  solicitudes.filter((s) => s.idSolicitante === u.idUsuario && s.estado === "pendiente").forEach((s) => (s.estado = "rechazada"));
+  for (const p of perros) if (p.idPublicador === u.idUsuario) rechazarPendientes(p.idPerro);
   tests.delete(u.idUsuario);
-  return { estado: 204 };
+  return cuentaAdmin(u);
 });
 ruta("POST", "/api/auth/users/:id/restore", (c) => {
   requiereRol(c, "ADMINISTRADOR");
   const u = usuarioPorId(c.params.id);
   if (!u) throw noEncontrado("Usuario no encontrado");
   u.eliminado = false;
-  return { estado: 204 };
+  return cuentaAdmin(u);
 });
 
 // Dogs ------------------------------------------------------------------------------------------
 ruta("GET", "/api/dogs/mine", (c) => {
   const u = requiere(c);
-  return perros.filter((p) => p.idPublicador === u.idUsuario && !p.eliminado).sort((a, b) => b.fechaPublicacion.localeCompare(a.fechaPublicacion)).map((p) => resumenPerro(p, c));
+  return paginar(perros.filter((p) => p.idPublicador === u.idUsuario && !p.eliminado).sort((a, b) => b.fechaPublicacion.localeCompare(a.fechaPublicacion)).map((p) => resumenPerro(p, c)), c);
 });
 ruta("GET", "/api/dogs/favorites", (c) => {
   const u = requiere(c);
   const ids = [...(favoritos.get(u.idUsuario) ?? [])].reverse();
-  return ids.map((id) => perros.find((p) => p.idPerro === id)).filter((p): p is PerroMock => !!p && !p.eliminado && activo(p.idPublicador)).map((p) => resumenPerro(p, c));
+  return paginar(ids.map((id) => perros.find((p) => p.idPerro === id)).filter((p): p is PerroMock => !!p && !p.eliminado && activo(p.idPublicador)).map((p) => resumenPerro(p, c)), c);
 });
 ruta("POST", "/api/dogs/photos", (c) => {
   requiere(c);
-  if (!c.archivo) throw validacion({ foto: "Adjunta una imagen." });
+  if (!c.archivo) throw validacion({ file: "Adjunta una imagen." });
   return { estado: 201, cuerpo: { clave: c.archivo } };
 });
 const catalogo = (lista: CatalogoMock[], base: string, etiqueta: string) => {
@@ -296,7 +331,7 @@ const catalogo = (lista: CatalogoMock[], base: string, etiqueta: string) => {
     requiereRol(c, "ADMINISTRADOR");
     const nombre = str(c.cuerpo.nombre).trim();
     if (!nombre) throw validacion({ nombre: "Ingresa un nombre." });
-    if (lista.some((x) => x.nombre.toLowerCase() === nombre.toLowerCase())) throw validacion({ nombre: "El valor ya existe" });
+    if (lista.some((x) => x.nombre.toLowerCase() === nombre.toLowerCase())) throw fallo(409, "CONFLICTO", "El valor ya existe.");
     const nuevo = { id: Math.max(0, ...lista.map((x) => x.id)) + 1, nombre, activo: true };
     lista.push(nuevo);
     return { estado: 201, cuerpo: nuevo };
@@ -306,16 +341,16 @@ const catalogo = (lista: CatalogoMock[], base: string, etiqueta: string) => {
     const x = lista.find((i) => i.id === Number(c.params.id));
     if (!x) throw noEncontrado(`${etiqueta} no encontrado`);
     const nombre = str(c.cuerpo.nombre).trim();
-    if (lista.some((i) => i.id !== x.id && i.nombre.toLowerCase() === nombre.toLowerCase())) throw validacion({ nombre: "El valor ya existe" });
+    if (lista.some((i) => i.id !== x.id && i.nombre.toLowerCase() === nombre.toLowerCase())) throw fallo(409, "CONFLICTO", "El valor ya existe.");
     x.nombre = nombre || x.nombre;
-    x.activo = c.cuerpo.activo !== false;
+    if (typeof c.cuerpo.activo === "boolean") x.activo = c.cuerpo.activo;
     return x;
   });
   ruta("DELETE", `${base}/:id`, (c) => {
     requiereRol(c, "ADMINISTRADOR");
     const i = lista.findIndex((x) => x.id === Number(c.params.id));
     if (i < 0) throw noEncontrado(`${etiqueta} no encontrado`);
-    if (perros.some((p) => (lista === razas ? p.idRaza : p.idColor) === lista[i].id)) throw fallo(409, "CONFLICTO", "El valor está en uso; solo puede desactivarse");
+    if (perros.some((p) => (lista === razas ? p.idRaza : p.idColor) === lista[i].id)) throw fallo(409, "CONFLICTO", "El valor está en uso; solo puede desactivarse.");
     lista.splice(i, 1);
     return { estado: 204 };
   });
@@ -327,7 +362,7 @@ ruta("GET", "/api/dogs", (c) => {
   const q = c.consulta;
   const admin = c.usuario?.rol === "ADMINISTRADOR" && q.get("incluirEliminados") === "true";
   const texto = (q.get("q") ?? "").toLowerCase();
-  return perros
+  return paginar(perros
     .filter((p) => (admin ? true : p.estado === "disponible" && !p.eliminado && activo(p.idPublicador)))
     .filter((p) => !texto || p.nombre.toLowerCase().includes(texto))
     .filter((p) => !q.get("raza") || p.idRaza === Number(q.get("raza")))
@@ -338,8 +373,8 @@ ruta("GET", "/api/dogs", (c) => {
     .filter((p) => !q.get("edad") || categoriaEdad(p.fechaNacimiento) === q.get("edad"))
     .filter((p) => !q.get("esterilizado") || String(p.esterilizado) === q.get("esterilizado"))
     .filter((p) => !q.get("publicadoDesde") || p.fechaPublicacion.slice(0, 10) >= (q.get("publicadoDesde") ?? ""))
-    .sort((a, b) => b.fechaPublicacion.localeCompare(a.fechaPublicacion))
-    .map((p) => resumenPerro(p, c));
+ .sort((a, b) => b.fechaPublicacion.localeCompare(a.fechaPublicacion))
+    .map((p) => resumenPerro(p, c)), c);
 });
 ruta("POST", "/api/dogs", (c) => {
   const u = requiere(c);
@@ -371,17 +406,17 @@ ruta("DELETE", "/api/dogs/:id/favorite", (c) => {
 });
 ruta("POST", "/api/dogs/:id/photos", (c) => {
   requiere(c);
-  if (!c.archivo) throw validacion({ foto: "Adjunta una imagen." });
+  if (!c.archivo) throw validacion({ file: "Adjunta una imagen." });
   return { estado: 201, cuerpo: { clave: c.archivo } };
 });
 ruta("PUT", "/api/dogs/:id/status", (c) => {
   const u = requiere(c);
   const p = perros.find((x) => x.idPerro === c.params.id);
   if (!p || p.eliminado) throw noEncontrado("Perro no encontrado");
-  if (p.idPublicador !== u.idUsuario) throw fallo(403, "SIN_PERMISO", "No tienes permiso para modificar este perro");
+  if (p.idPublicador !== u.idUsuario) throw fallo(403, "SIN_PERMISO", "No tienes permiso para modificar este perro.");
   p.estado = c.cuerpo.estado === "adoptado" ? "adoptado" : "disponible";
   if (p.estado === "adoptado") rechazarPendientes(p.idPerro);
-  return { estado: 204 };
+  return { idPerro: p.idPerro, estado: p.estado };
 });
 ruta("GET", "/api/dogs/:id", (c) => {
   const p = perros.find((x) => x.idPerro === c.params.id);
@@ -418,10 +453,10 @@ const resumenSolicitud = (s: (typeof solicitudes)[number], c: Ctx) => {
   const p = perros.find((x) => x.idPerro === s.idPerro);
   return {
     idSolicitud: s.idSolicitud, estado: s.estado, fechaSolicitud: s.fechaSolicitud, mensaje: s.mensaje,
-    perro: { idPerro: s.idPerro, nombre: p?.nombre ?? "Perro", fotoPrincipal: p?.fotos[0] ?? null, estado: p?.estado },
+    perro: { idPerro: s.idPerro, nombre: p?.nombre ?? "Perro", fotoPrincipal: p?.fotos[0] ?? null, estado: p?.estado, eliminado: !p || p.eliminado || !activo(p.idPublicador) },
     ...(c.usuario?.idUsuario === s.idPublicador ? (() => {
       const sol = usuarioPorId(s.idSolicitante);
-      return { solicitante: { idUsuario: s.idSolicitante, nombre: sol ? nombreDe(sol) : "Usuario", telefono: sol ? str(sol.perfil.telefono) : "", correo: sol?.correo ?? "" } };
+      return { solicitante: { idUsuario: s.idSolicitante, nombre: sol ? nombreDe(sol) : "Usuario", fotoUrl: str(sol?.perfil.fotoUrl) || null, telefono: sol ? str(sol.perfil.telefono) : "", correo: sol?.correo ?? "", eliminado: !sol || sol.eliminado } };
     })() : {}),
   };
 };
@@ -429,7 +464,7 @@ ruta("POST", "/api/requests/adoptions", (c) => {
   const u = requiereRol(c, "MIEMBRO", "RESCATISTA", "ADMINISTRADOR");
   const p = perros.find((x) => x.idPerro === str(c.cuerpo.idPerro));
   if (!p || !visible(p, c)) throw noEncontrado("Perro no encontrado");
-  if (p.estado === "adoptado") throw fallo(409, "CONFLICTO", "Este perro ya fue adoptado");
+  if (p.estado === "adoptado") throw fallo(409, "CONFLICTO", "Este perro ya fue adoptado.");
   if (p.idPublicador === u.idUsuario) throw fallo(403, "SIN_PERMISO", "No puedes solicitar un perro propio");
   if (solicitudes.some((s) => s.idPerro === p.idPerro && s.idSolicitante === u.idUsuario && s.estado === "pendiente"))
     throw fallo(409, "CONFLICTO", "Ya tienes una solicitud pendiente para este perro");
@@ -450,7 +485,7 @@ ruta("POST", "/api/requests/adoptions/:id/cancel", (c) => {
   const u = requiere(c);
   const s = solicitudes.find((x) => x.idSolicitud === c.params.id && x.idSolicitante === u.idUsuario);
   if (!s) throw noEncontrado("Solicitud no encontrada");
-  if (s.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya no está pendiente y no puede cancelarse");
+  if (s.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya no está pendiente y no puede cancelarse.");
   s.estado = "cancelada";
   return { estado: 204 };
 });
@@ -458,7 +493,7 @@ const resolverAdopcion = (aceptar: boolean): Manejador => (c) => {
   const u = requiere(c);
   const s = solicitudes.find((x) => x.idSolicitud === c.params.id && x.idPublicador === u.idUsuario);
   if (!s) throw noEncontrado("Solicitud no encontrada");
-  if (s.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya fue resuelta");
+  if (s.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya no está pendiente.");
   s.estado = aceptar ? "aceptada" : "rechazada";
   if (aceptar) {
     const p = perros.find((x) => x.idPerro === s.idPerro);
@@ -475,35 +510,52 @@ ruta("POST", "/api/requests/verifications/shelter", (c) => {
   if (!/^09\d{8}$/.test(str(c.cuerpo.telefono))) d.telefono = "El teléfono debe tener 10 dígitos y empezar con 09.";
   if (Object.keys(d).length) throw validacion(d);
   const correo = str(c.cuerpo.correo);
-  if (usuarios.some((u) => u.correo.toLowerCase() === correo.toLowerCase())) throw validacion({ correo: "El correo ya está registrado" });
-  if (verificaciones.some((v) => v.estado === "pendiente" && v.correo.toLowerCase() === correo.toLowerCase()))
-    throw validacion({ correo: "Ya existe una solicitud pendiente con este correo" });
-  verificaciones.push({ idSolicitud: nuevoId("v"), tipo: "refugio", estado: "pendiente", fechaSolicitud: new Date().toISOString(), nombre: str(c.cuerpo.nombreInstitucion),
-    correo, telefono: str(c.cuerpo.telefono), ubicacion: str(c.cuerpo.ubicacion), descripcion: str(c.cuerpo.descripcion), paginaWeb: str(c.cuerpo.paginaWeb) });
-  return { estado: 201, cuerpo: { mensaje: "Solicitud enviada" } };
+  if (correoUsado(correo)) throw correoEnUso();
+  const idSolicitud = nuevoId("v");
+  verificaciones.push({ idSolicitud, tipo: "refugio", estado: "pendiente", fechaSolicitud: new Date().toISOString(), nombre: str(c.cuerpo.nombreInstitucion),
+    correo, telefono: str(c.cuerpo.telefono), ubicacion: str(c.cuerpo.ubicacion), descripcion: str(c.cuerpo.descripcion), paginaWeb: str(c.cuerpo.paginaWeb),
+    fechaCreacion: str(c.cuerpo.fechaCreacion) || undefined, fotoUrl: str(c.cuerpo.fotoClave) || null });
+  return { estado: 201, cuerpo: { idSolicitud, mensaje: "Solicitud enviada. Un administrador la revisará." } };
+});
+ruta("POST", "/api/requests/verifications/shelter/photo", (c) => {
+  if (!c.archivo) throw validacion({ foto: "Adjunta una imagen." });
+  return { estado: 201, cuerpo: { clave: c.archivo } };
+});
+const ESPERA_MS = 5 * 60_000;
+ruta("GET", "/api/requests/verifications/mine", (c) => {
+  const u = requiere(c);
+  const v = verificaciones.filter((x) => x.tipo === "rescatista" && x.idUsuario === u.idUsuario).sort((a, b) => b.fechaSolicitud.localeCompare(a.fechaSolicitud))[0];
+  if (!v) return { solicitud: null };
+  const { idSolicitud, tipo, estado, fechaSolicitud, fechaResolucion } = v;
+  const puedeSolicitarEn = estado === "rechazada" && fechaResolucion ? new Date(new Date(fechaResolucion).getTime() + ESPERA_MS).toISOString() : null;
+  return { solicitud: { idSolicitud, tipo, estado, fechaSolicitud, ...(fechaResolucion ? { fechaResolucion } : {}), puedeSolicitarEn } };
 });
 ruta("POST", "/api/requests/verifications/rescuer", (c) => {
   const u = requiereRol(c, "MIEMBRO");
-  if (verificaciones.some((v) => v.estado === "pendiente" && v.idUsuario === u.idUsuario)) throw fallo(409, "CONFLICTO", "Ya tienes una solicitud de verificación pendiente");
-  verificaciones.push({ idSolicitud: nuevoId("v"), tipo: "rescatista", estado: "pendiente", fechaSolicitud: new Date().toISOString(), nombre: nombreDe(u), correo: u.correo, telefono: str(u.perfil.telefono), idUsuario: u.idUsuario });
-  return { estado: 201, cuerpo: { mensaje: "Solicitud enviada" } };
+  if (verificaciones.some((v) => v.estado === "pendiente" && v.idUsuario === u.idUsuario)) throw fallo(409, "CONFLICTO", "Ya tienes una solicitud de verificación pendiente.");
+  const ultima = verificaciones.filter((v) => v.idUsuario === u.idUsuario && v.estado === "rechazada" && v.fechaResolucion).at(-1);
+  if (ultima?.fechaResolucion && Date.now() - new Date(ultima.fechaResolucion).getTime() < ESPERA_MS) throw fallo(409, "CONFLICTO", "Podrás enviar una nueva solicitud en unos minutos.");
+  const idSolicitud = nuevoId("v");
+  verificaciones.push({ idSolicitud, tipo: "rescatista", estado: "pendiente", fechaSolicitud: new Date().toISOString(), nombre: nombreDe(u), correo: u.correo, telefono: str(u.perfil.telefono), idUsuario: u.idUsuario });
+  return { estado: 201, cuerpo: { idSolicitud, tipo: "rescatista", estado: "pendiente" } };
 });
 ruta("GET", "/api/requests/verifications", (c) => {
   requiereRol(c, "ADMINISTRADOR");
-  return verificaciones.filter((v) => v.estado === "pendiente");
+  return verificaciones.filter((v) => v.estado === "pendiente").sort((a, b) => a.fechaSolicitud.localeCompare(b.fechaSolicitud));
 });
 const resolverVerificacion = (aprobar: boolean): Manejador => (c) => {
   requiereRol(c, "ADMINISTRADOR");
   const v = verificaciones.find((x) => x.idSolicitud === c.params.id);
   if (!v) throw noEncontrado("Solicitud no encontrada");
-  if (v.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya fue resuelta");
+  if (v.estado !== "pendiente") throw fallo(409, "CONFLICTO", "La solicitud ya fue resuelta.");
   v.estado = aprobar ? "aprobada" : "rechazada";
+  v.fechaResolucion = new Date().toISOString();
   if (aprobar && v.tipo === "rescatista") {
     const u = usuarioPorId(v.idUsuario ?? "");
     if (u) u.rol = "RESCATISTA";
   } else if (aprobar) {
     usuarios.push({ idUsuario: nuevoId("u"), correo: v.correo, contrasena: "", rol: "REFUGIO", eliminado: false, confirmado: false,
-      perfil: { nombreInstitucion: v.nombre, ubicacion: v.ubicacion, telefono: v.telefono, descripcion: v.descripcion, paginaWeb: v.paginaWeb } });
+      perfil: { nombreInstitucion: v.nombre, ubicacion: v.ubicacion, telefono: v.telefono, descripcion: v.descripcion, paginaWeb: v.paginaWeb, fechaCreacion: v.fechaCreacion, fotoUrl: v.fotoUrl } });
   }
   return { estado: 204 };
 };
@@ -515,14 +567,14 @@ const requiereAdoptante = (c: Ctx) => requiereRol(c, "MIEMBRO", "RESCATISTA", "A
 ruta("GET", "/api/recommendation/test", (c) => {
   const u = requiereAdoptante(c);
   const t = tests.get(u.idUsuario);
-  if (!t) throw noEncontrado("Aún no has realizado el test");
+  if (!t) throw noEncontrado("Aún no has realizado el test.");
   return t;
 });
 ruta("PUT", "/api/recommendation/test", (c) => {
   const u = requiereAdoptante(c);
   const b = c.cuerpo;
   if (b.ritmo === undefined || b.dedicacion === undefined || !b.vivienda || !b.horasSolo || b.aceptaNecesidades === undefined || b.experiencia === undefined)
-    throw validacion({ test: "Responde todas las preguntas obligatorias." });
+    throw fallo(400, "VALIDACION", "Responde todas las preguntas obligatorias.");
   if (str(b.comentario).length > 150) throw validacion({ comentario: "El comentario admite hasta 150 caracteres." });
   tests.set(u.idUsuario, b as unknown as RespuestasTest);
   return { estado: 204 };
@@ -534,7 +586,7 @@ ruta("DELETE", "/api/recommendation/test", (c) => {
 ruta("GET", "/api/recommendation/recommendations", (c) => {
   const u = requiereAdoptante(c);
   const t = tests.get(u.idUsuario);
-  if (!t) throw noEncontrado("Realiza el test para recibir recomendaciones");
+  if (!t) throw noEncontrado("Realiza el test para recibir recomendaciones.");
   return recomendar(t, c);
 });
 

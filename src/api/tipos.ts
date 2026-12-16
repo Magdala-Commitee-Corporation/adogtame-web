@@ -4,6 +4,12 @@ export type Rol = "MIEMBRO" | "RESCATISTA" | "REFUGIO" | "ADMINISTRADOR";
 
 export type DetalleCampos = Record<string, string>;
 
+/** Respuesta de POST /auth/login (la cuenta completa se pide después con GET /auth/me). */
+export interface RespuestaLogin {
+  idUsuario: string;
+  rol: Rol;
+}
+
 export interface PerfilPersona {
   idPersona?: string;
   nombre: string;
@@ -28,9 +34,12 @@ export interface PerfilRefugio {
 export interface Usuario {
   idUsuario: string;
   correo: string;
+  correoConfirmado?: boolean;
   rol: Rol;
+  nombre?: string;
+  telefono?: string;
   /** Persona (MIEMBRO, RESCATISTA, ADMINISTRADOR) o refugio (REFUGIO). */
-  perfil: Partial<PerfilPersona> & Partial<PerfilRefugio>;
+  perfil: Partial<PerfilPersona> & Partial<PerfilRefugio> & { tipo?: "persona" | "refugio" };
 }
 
 /** Fila de los listados de rescatistas y refugios. */
@@ -41,6 +50,7 @@ export interface PerfilResumen {
   fotoUrl?: string | null;
   descripcion?: string | null;
   ubicacion?: string | null;
+  verificado?: boolean;
 }
 
 export interface PerfilPublico extends PerfilResumen {
@@ -88,12 +98,23 @@ export interface PerroResumen {
   raza?: ValorCatalogo;
   esFavorito?: boolean;
   eliminado?: boolean;
+  idPublicador?: string;
+  fechaPublicacion?: string;
+}
+
+/** Listas de perros: `{ items, total, pagina, limite }` (las demás listas son arreglos simples). */
+export interface PaginaPerros {
+  items: PerroResumen[];
+  total: number;
+  pagina: number;
+  limite: number;
 }
 
 export interface PublicadorPerro {
   idUsuario: string;
   nombre: string;
   rol: Rol;
+  verificado?: boolean;
   fotoUrl?: string | null;
   telefono?: string | null;
   correo?: string | null;
@@ -161,7 +182,8 @@ export interface SolicitudAdopcion {
   estado: EstadoSolicitud;
   fechaSolicitud: string;
   mensaje?: string;
-  perro: { idPerro: string; nombre: string; fotoPrincipal?: string | null; estado?: EstadoPerro };
+  /** `eliminado: true`: mostrar el nombre sin enlace (RN-34). */
+  perro: { idPerro: string; nombre: string; fotoPrincipal?: string | null; estado?: EstadoPerro; eliminado?: boolean };
 }
 
 export interface SolicitudRecibida extends SolicitudAdopcion {
@@ -171,6 +193,7 @@ export interface SolicitudRecibida extends SolicitudAdopcion {
     fotoUrl?: string | null;
     telefono?: string | null;
     correo?: string | null;
+    eliminado?: boolean;
   };
 }
 
@@ -185,6 +208,20 @@ export interface SolicitudVerificacion {
   ubicacion?: string;
   descripcion?: string;
   paginaWeb?: string;
+  fechaCreacion?: string;
+  /** Clave de la foto del refugio (se sirve en /fotos/<clave>). */
+  fotoUrl?: string | null;
+}
+
+/** GET /requests/verifications/mine: última solicitud propia de rescatista. */
+export interface MiVerificacion {
+  idSolicitud: string;
+  tipo: "rescatista";
+  estado: "pendiente" | "aprobada" | "rechazada";
+  fechaSolicitud: string;
+  fechaResolucion?: string | null;
+  /** Fecha desde la que se puede volver a solicitar tras un rechazo (5 minutos). */
+  puedeSolicitarEn?: string | null;
 }
 
 export interface RespuestasTest {
@@ -205,4 +242,8 @@ export interface Recomendacion {
 
 export interface RespuestaRecomendaciones {
   recomendaciones: Recomendacion[];
+  /** `ia`: textos generados con IA; `respaldo`: fórmula y plantillas. */
+  fuente?: "ia" | "respaldo";
+  /** Presente cuando no hay candidatos (MSG-REC-03). */
+  mensaje?: string;
 }

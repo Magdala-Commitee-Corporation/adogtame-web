@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import type { Rol } from "../api/tipos.ts";
+import { salidaVoluntaria } from "../sesion/salida.ts";
 import { useSesion } from "../sesion/useSesion.ts";
 import { Cargando } from "./Estados.tsx";
 import { Vacio } from "./Estados.tsx";
@@ -14,6 +15,7 @@ export function Guardia({ roles, permitido }: { roles?: Rol[]; permitido?: (rol:
   const { pathname, search } = useLocation();
   if (cargando) return <Cargando texto="Comprobando tu sesión…" />;
   if (!usuario) {
+    if (salidaVoluntaria()) return <Navigate to="/" replace />;
     return (
       <Navigate
         to={`/iniciar-sesion?volver=${encodeURIComponent(pathname + search)}`}
