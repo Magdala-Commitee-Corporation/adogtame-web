@@ -4,8 +4,10 @@ import { authApi, requestsApi } from "../api/servicios.ts";
 import type { DetalleCampos } from "../api/tipos.ts";
 import { Alerta, Cargando } from "../componentes/Estados.tsx";
 import { Entrada } from "../componentes/Entrada.tsx";
+import { SelectorFoto } from "../componentes/SelectorFoto.tsx";
 import { Titulo } from "../componentes/Titulo.tsx";
 import { mensajeDe, useEnvio } from "../hooks/useEnvio.ts";
+import { limpiarSalida } from "../sesion/salida.ts";
 import { useSesion } from "../sesion/useSesion.ts";
 import { rutaSegura } from "../util/navegacion.ts";
 import { CORREO_VALIDO, TELEFONO_VALIDO, errorContrasena, haceAnios, hoyISO } from "../util/formato.ts";
@@ -27,10 +29,13 @@ export function IniciarSesion() {
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
   const envio = useEnvio();
+  const reenvio = useEnvio();
+  const [reenviado, setReenviado] = useState(false);
   const aviso = (ubicacion.state as { aviso?: string } | null)?.aviso;
   const destino = rutaSegura(params.get("volver"));
 
   useEffect(() => {
+    limpiarSalida();
     if (usuario) void navegar(destino, { replace: true });
   }, [usuario, destino, navegar]);
 
@@ -40,15 +45,40 @@ export function IniciarSesion() {
     if (!CORREO_VALIDO.test(correo)) campos.correo = "Ingresa un correo válido.";
     if (!contrasena) campos.contrasena = "Ingresa tu contraseña.";
     if (Object.keys(campos).length) return envio.setCampos(campos);
+    setReenviado(false);
     const r = await envio.ejecutar(() => iniciar(correo.trim(), contrasena));
     if (r.ok) void navegar(destino, { replace: true });
+  }
+
+  // El servicio responde 401 con el mismo código para los dos casos; solo el mensaje distingue el correo sin confirmar.
+  const sinConfirmar = !!envio.error && /confirmar tu correo/i.test(envio.error);
+  async function reenviar() {
+    const r = await reenvio.ejecutar(() => authApi.reenviarConfirmacion(correo.trim()));
+    if (r.ok) setReenviado(true);
   }
 
   return (
     <div className="pagina-estrecha">
       <Titulo subtitulo="Entra para guardar favoritos, adoptar o publicar perros.">Iniciar sesión</Titulo>
       {aviso && <Alerta tipo="info">{aviso}</Alerta>}
-      {envio.error && <Alerta>{envio.error}</Alerta>}
+      {envio.error && (
+        <Alerta>
+          {envio.error}
+          {sinConfirmar && (
+            <>
+              {" "}
+              {reenviado ? (
+                <strong>Te enviamos un nuevo enlace de confirmación.</strong>
+              ) : (
+                <button type="button" className="boton boton--secundario boton--pequeno" onClick={reenviar} disabled={reenvio.enviando}>
+                  {reenvio.enviando ? "Enviando…" : "Reenviar correo de confirmación"}
+                </button>
+              )}
+              {reenvio.error && <span className="campo__error"> {reenvio.error}</span>}
+            </>
+          )}
+        </Alerta>
+      )}
       <form className="formulario" onSubmit={enviar} noValidate>
         <Entrada etiqueta="Correo electrónico" type="email" autoComplete="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} error={envio.campos.correo} />
         <Entrada etiqueta="Contraseña" type="password" autoComplete="current-password" required value={contrasena} onChange={(e) => setContrasena(e.target.value)} error={envio.campos.contrasena} />
@@ -134,6 +164,7 @@ export function Registro() {
 export function RegistroRefugio() {
   const [f, setF] = useState({ nombreInstitucion: "", correo: "", telefono: "", ubicacion: "", descripcion: "", fechaCreacion: "", paginaWeb: "" });
   const [hecho, setHecho] = useState(false);
+  const [fotoClave, setFotoClave] = useState("");
   const envio = useEnvio();
   const cambia = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -149,6 +180,7 @@ export function RegistroRefugio() {
     if (Object.keys(c).length) return envio.setCampos(c);
     const cuerpo: Record<string, unknown> = { ...f, correo: f.correo.trim() };
     for (const k of ["descripcion", "fechaCreacion", "paginaWeb"]) if (!cuerpo[k]) delete cuerpo[k];
+    if (fotoClave) cuerpo.fotoClave = fotoClave;
     const r = await envio.ejecutar(() => requestsApi.solicitarRefugio(cuerpo));
     if (r.ok) setHecho(true);
   }
@@ -175,6 +207,11 @@ export function RegistroRefugio() {
         <Entrada etiqueta="Dirección" required maxLength={255} value={f.ubicacion} onChange={cambia("ubicacion")} error={envio.campos.ubicacion} />
         <Entrada etiqueta="Fecha de creación de la institución" type="date" max={hoyISO()} value={f.fechaCreacion} onChange={cambia("fechaCreacion")} error={envio.campos.fechaCreacion} />
         <Entrada etiqueta="Página web" type="url" placeholder="https://" value={f.paginaWeb} onChange={cambia("paginaWeb")} error={envio.campos.paginaWeb} />
+        <SelectorFoto
+          etiqueta="Foto del refugio (opcional)"
+          ayuda="JPG, PNG o WebP de hasta 2 MB."
+          alSubir={async (a) => setFotoClave((await requestsApi.subirFotoRefugio(a)).clave)}
+        />
         <div className="campo">
           <label htmlFor="desc-ref">Descripción</label>
           <textarea id="desc-ref" rows={4} maxLength={500} value={f.descripcion} onChange={cambia("descripcion")} />

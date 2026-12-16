@@ -175,10 +175,14 @@ function Recomendaciones() {
   return (
     <Resultado
       carga={carga}
-      esVacio={(d) => d.recomendaciones.length === 0}
-      vacio={<><Vacio titulo="Sin coincidencias por ahora"><p>{MSG_REC_03}</p><Link to="/" className="boton">Ver perros</Link></Vacio>{acciones}</>}
+      esVacio={() => false}
     >
-      {(d) => (
+      {(d) => d.recomendaciones.length === 0 ? (
+        <>
+          <Vacio titulo="Sin coincidencias por ahora"><p>{d.mensaje ?? MSG_REC_03}</p><Link to="/" className="boton">Ver perros</Link></Vacio>
+          {acciones}
+        </>
+      ) : (
         <>
           {acciones}
           <RejillaPerros>
@@ -197,7 +201,9 @@ function Recomendaciones() {
               />
             ))}
           </RejillaPerros>
-          <p className="nota">Estas sugerencias son orientativas. <Link to="/">Ver todos los perros</Link></p>
+          <p className="nota">
+            Estas sugerencias son orientativas.{d.fuente === "ia" && " Sugerencias generadas con IA."} <Link to="/">Ver todos los perros</Link>
+          </p>
         </>
       )}
     </Resultado>
@@ -261,7 +267,8 @@ export function MisSolicitudes() {
               <li key={s.idSolicitud} className="fila-solicitud">
                 <Foto clave={s.perro.fotoPrincipal} alt="" className="fila-solicitud__foto" />
                 <div className="fila-solicitud__info">
-                  <h2><Link to={`/perros/${s.perro.idPerro}`}>{s.perro.nombre}</Link></h2>
+                  <h2>{s.perro.eliminado ? s.perro.nombre : <Link to={`/perros/${s.perro.idPerro}`}>{s.perro.nombre}</Link>}</h2>
+                  {s.perro.eliminado && <p className="nota">Este perro ya no está publicado.</p>}
                   <p className="nota">Solicitada el {fechaLarga(s.fechaSolicitud)}</p>
                   <span className={`estado-pill estado-pill--${s.estado}`}>{ETIQUETA_ESTADO_SOLICITUD[s.estado]}</span>
                 </div>

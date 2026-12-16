@@ -5,12 +5,13 @@ import type { DetalleCampos } from "../api/tipos.ts";
 import { useAvisos } from "../componentes/useAvisos.ts";
 import { AreaTexto, Entrada } from "../componentes/Entrada.tsx";
 import { Alerta, Resultado, Vacio } from "../componentes/Estados.tsx";
+import { SelectorFoto } from "../componentes/SelectorFoto.tsx";
 import { RejillaPerros, TarjetaPerro } from "../componentes/TarjetaPerro.tsx";
 import { Titulo } from "../componentes/Titulo.tsx";
 import { useCarga } from "../hooks/useCarga.ts";
 import { mensajeDe, useEnvio } from "../hooks/useEnvio.ts";
 import { useSesion } from "../sesion/useSesion.ts";
-import { CORREO_VALIDO, ETIQUETA_ROL_LARGA, TELEFONO_VALIDO, errorContrasena, haceAnios, hoyISO } from "../util/formato.ts";
+import { CORREO_VALIDO, ETIQUETA_ROL_LARGA, TELEFONO_VALIDO, errorContrasena, fechaLarga, haceAnios, hoyISO } from "../util/formato.ts";
 
 export function MiCuenta() {
   const { usuario, rol, puede, recargar, cerrar, olvidar } = useSesion();
@@ -59,7 +60,6 @@ export function MiCuenta() {
     try {
       await cerrar(todas);
       avisar(todas ? "Cerramos tus sesiones en todos los dispositivos." : "Cerraste tu sesión.");
-      void navegar("/");
     } catch (e) {
       setErrorCuenta(mensajeDe(e));
     }
@@ -102,6 +102,17 @@ export function MiCuenta() {
         <h2 id="datos">Mis datos</h2>
         {envio.error && !Object.keys(envio.campos).length && <Alerta>{envio.error}</Alerta>}
         <form className="formulario" onSubmit={guardar} noValidate>
+          <SelectorFoto
+            etiqueta="Foto de perfil"
+            ayuda="JPG, PNG o WebP de hasta 2 MB."
+            actual={usuario.perfil.fotoUrl}
+            redonda
+            alSubir={async (a) => {
+              await authApi.subirFotoPerfil(a);
+              await recargar();
+              avisar("Actualizamos tu foto de perfil.");
+            }}
+          />
           <Entrada etiqueta="Correo electrónico" value={usuario.correo} readOnly ayuda={<>Para cambiarlo, usa <Link to="/cuenta/correo">Cambiar correo</Link>.</>} />
           {esRefugio ? (
             <>
@@ -248,9 +259,11 @@ export function Favoritos() {
 }
 
 export function SolicitarVerificacion() {
-  const [hecho, setHecho] = useState(false);
+  const { recargar } = useSesion();
+  const estado = useCarga((signal) => requestsApi.miVerificacion({ signal }), []);
   const envio = useEnvio();
   const { confirmar } = useAvisos();
+  const [ahora] = useState(() => Date.now());
 
   async function enviar() {
     const si = await confirmar({
@@ -260,21 +273,42 @@ export function SolicitarVerificacion() {
     });
     if (!si) return;
     const r = await envio.ejecutar(() => requestsApi.solicitarRescatista());
-    if (r.ok) setHecho(true);
+    if (r.ok) estado.recargar();
   }
+
   return (
     <div className="pagina-estrecha">
       <p className="migas"><Link to="/cuenta">← Mi cuenta</Link></p>
       <Titulo subtitulo="Para personas que rescatan y publican perros con regularidad.">Verificarme como rescatista</Titulo>
-      {hecho ? (
-        <Alerta tipo="exito">Enviamos tu solicitud. Te avisaremos por correo cuando un administrador la resuelva.</Alerta>
-      ) : (
-        <>
-          {envio.error && <Alerta>{envio.error}</Alerta>}
-          <p>Al ser verificado aparecerás en el listado de rescatistas con una insignia. Conservas todas las funciones de tu cuenta actual.</p>
-          <button type="button" className="boton" onClick={enviar} disabled={envio.enviando}>{envio.enviando ? "Enviando…" : "Solicitar verificación"}</button>
-        </>
-      )}
+      <Resultado carga={estado} esVacio={() => false}>
+        {(s) => {
+          const espera = s?.estado === "rechazada" && s.puedeSolicitarEn && new Date(s.puedeSolicitarEn).getTime() > ahora;
+          if (s?.estado === "pendiente") {
+            return <Alerta tipo="info">Tu solicitud del {fechaLarga(s.fechaSolicitud)} está pendiente. Te avisaremos por correo cuando un administrador la resuelva.</Alerta>;
+          }
+          if (s?.estado === "aprobada") {
+            return (
+              <>
+                <Alerta tipo="exito">Tu solicitud fue aprobada: ya eres rescatista verificado.</Alerta>
+                <p><button type="button" className="boton" onClick={() => void recargar()}>Actualizar mi cuenta</button></p>
+              </>
+            );
+          }
+          return (
+            <>
+              {s?.estado === "rechazada" && (
+                <Alerta tipo="info">
+                  Tu solicitud anterior fue rechazada{s.fechaResolucion ? ` el ${fechaLarga(s.fechaResolucion)}` : ""}.
+                  {espera ? " Podrás enviar una nueva en unos minutos." : " Puedes enviar una nueva."}
+                </Alerta>
+              )}
+              {envio.error && <Alerta>{envio.error}</Alerta>}
+              <p>Al ser verificado aparecerás en el listado de rescatistas con una insignia. Conservas todas las funciones de tu cuenta actual.</p>
+              <button type="button" className="boton" onClick={enviar} disabled={envio.enviando}>{envio.enviando ? "Enviando…" : "Solicitar verificación"}</button>
+            </>
+          );
+        }}
+      </Resultado>
     </div>
   );
 }

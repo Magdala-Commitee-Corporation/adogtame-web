@@ -189,13 +189,13 @@ export function SolicitudesRecibidas() {
                 <div className="solicitud__perro">
                   <Foto clave={s.perro.fotoPrincipal} alt="" className="fila-solicitud__foto" />
                   <div>
-                    <h2><Link to={`/perros/${s.perro.idPerro}`}>{s.perro.nombre}</Link></h2>
+                    <h2>{s.perro.eliminado ? s.perro.nombre : <Link to={`/perros/${s.perro.idPerro}`}>{s.perro.nombre}</Link>}</h2>
                     <p className="nota">{fechaLarga(s.fechaSolicitud)}</p>
                     <span className={`estado-pill estado-pill--${s.estado}`}>{ETIQUETA_ESTADO_SOLICITUD[s.estado]}</span>
                   </div>
                 </div>
                 <div className="solicitud__persona">
-                  <p><strong><Link to={`/usuarios/${s.solicitante.idUsuario}`}>{s.solicitante.nombre}</Link></strong></p>
+                  <p><strong>{s.solicitante.eliminado ? s.solicitante.nombre : <Link to={`/usuarios/${s.solicitante.idUsuario}`}>{s.solicitante.nombre}</Link>}</strong>{s.solicitante.eliminado && <span className="insignia insignia--peligro"> Cuenta eliminada</span>}</p>
                   <ul className="lista-simple">
                     {s.solicitante.telefono && <li>Teléfono: <a href={`tel:${s.solicitante.telefono}`}>{s.solicitante.telefono}</a></li>}
                     {s.solicitante.correo && <li>Correo: <a href={`mailto:${s.solicitante.correo}`}>{s.solicitante.correo}</a></li>}

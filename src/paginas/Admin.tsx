@@ -5,6 +5,7 @@ import { AccionesPerro } from "../componentes/AccionesPerro.tsx";
 import { useAvisos } from "../componentes/useAvisos.ts";
 import { Casilla, Entrada, Seleccion } from "../componentes/Entrada.tsx";
 import { Alerta, Resultado, Vacio } from "../componentes/Estados.tsx";
+import { Foto } from "../componentes/Fotos.tsx";
 import { RejillaPerros, TarjetaPerro } from "../componentes/TarjetaPerro.tsx";
 import { Titulo } from "../componentes/Titulo.tsx";
 import { useCarga } from "../hooks/useCarga.ts";
@@ -56,8 +57,10 @@ export function Verificaciones() {
                     {s.telefono && <li>Teléfono: {s.telefono}</li>}
                     {s.ubicacion && <li>Dirección: {s.ubicacion}</li>}
                     {s.paginaWeb && <li>Web: {s.paginaWeb}</li>}
+                    {s.fechaCreacion && <li>Creado el {fechaLarga(s.fechaCreacion)}</li>}
                     {s.descripcion && <li>{s.descripcion}</li>}
                   </ul>
+                  {s.fotoUrl && <Foto clave={s.fotoUrl} alt={`Foto de ${s.nombre}`} className="solicitud__foto" />}
                 </div>
                 <div className="fila-acciones">
                   <button type="button" className="boton boton--pequeno" disabled={ocupado === s.idSolicitud} onClick={() => resolver(s.idSolicitud, s.nombre, true)}>Aprobar</button>
@@ -222,7 +225,7 @@ export function Usuarios() {
 export function PerrosAdmin() {
   const [q, setQ] = useState("");
   const [busqueda, setBusqueda] = useState("");
-  const carga = useCarga((signal) => dogsApi.listar({ q: busqueda, incluirEliminados: true }, { signal }), [busqueda]);
+  const carga = useCarga(async (signal) => (await dogsApi.listar({ q: busqueda, incluirEliminados: true }, { signal })).items, [busqueda]);
   return (
     <>
       <Titulo subtitulo="Todos los perros, incluidos los adoptados y eliminados. Solo puedes eliminar, no editar.">Perros</Titulo>

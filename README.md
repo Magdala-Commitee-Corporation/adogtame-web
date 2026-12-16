@@ -56,7 +56,42 @@ src/
   util/         formato.ts, roles.ts, navegacion.ts
 ```
 
-Las rutas de API están **solo** en `src/api/rutas.ts` (siguen `adog_MS.md`; las marcadas `SUPUESTO` no están en la especificación).
+Las rutas de API están **solo** en `src/api/rutas.ts` y siguen los servicios reales desplegados en dev (README de cada microservicio). Contrato que usa la web: listas de perros `{ items, total, pagina, limite }` (el resto son arreglos), `POST /auth/login` → `{ idUsuario, rol }` y la cuenta con `GET /auth/me`, errores `{ codigo, mensaje, detalles? }` (`CORREO_EN_USO`, `CONFLICTO`, `SIN_PERMISO`, `NO_AUTENTICADO`) y fotos subidas una por petición (`/auth/me/photo` y `/dogs/photos` con el campo `file`, `/requests/verifications/shelter/photo` con `foto`).
+
+## Estado
+
+Todas las pantallas funcionan contra la API real de dev y contra el modo simulado (que devuelve las mismas formas y códigos).
+
+| RF | Cobertura |
+|---|---|
+| RF-01, RF-02 | Listado con filtros y paginación, ficha con galería de fotos |
+| RF-03, RF-04 | Listados de rescatistas y refugios, perfil público (contacto solo con sesión) |
+| RF-05 | Registro, confirmación por enlace y reenvío del correo de confirmación desde el inicio de sesión |
+| RF-06, RF-25 | Solicitud de refugio con foto opcional y revisión del administrador (con foto) |
+| RF-07, RF-08 | Inicio de sesión, recuperar y restablecer contraseña |
+| RF-09, RF-10, RF-11, RF-31, RF-34 | Perfil con foto, cambio de contraseña y de correo, cerrar sesión (este dispositivo o todos), eliminar cuenta |
+| RF-12, RF-33 | Favoritos |
+| RF-13, RF-14, RF-15 | Test de 7 preguntas y recomendaciones (aviso «Sugerencias generadas con IA» cuando la fuente es la IA; mensaje cuando no hay candidatos) |
+| RF-16, RF-17, RF-18, RF-22 | Solicitar, seguir, cancelar, aceptar y rechazar adopciones |
+| RF-19 a RF-23, RF-32 | Publicar, editar, eliminar y cambiar el estado de perros con 1 a 5 fotos, mis perros |
+| RF-24 | Verificación de rescatista con el estado de la última solicitud (`/requests/verifications/mine`) |
+| RF-26 a RF-30 | Administración de usuarios, perros y catálogos |
+
+Pendientes (Fred): ADO-34 a ADO-38 (404, pie de página, privacidad, metadatos y «Acerca de»).
+
+## Pruebas de extremo a extremo (navegador)
+
+`e2e/run.ts` maneja un Chrome real con Puppeteer (`puppeteer-core`) contra dev y recorre, por la interfaz: registro, correo sin confirmar con reenvío, confirmación, inicio de sesión, perfil con foto, test y recomendaciones (A); publicar un perro con 2 fotos, listado con filtros y ficha (B); solicitud de adopción, aceptación, perro adoptado y favoritos (C); verificación de rescatista con cambio de rol (D); refugio con foto, aprobación, definir contraseña e inicio de sesión (E); catálogos, usuarios y perros del administrador (F); contraseña olvidada, cambio de contraseña y cierre de sesión en todos los dispositivos (G); y a 360 y 1280 px, ausencia de desbordamiento horizontal y de errores de consola (R).
+
+```bash
+AWS_PROFILE=bier-personal npx tsx e2e/run.ts            # todos los escenarios contra https://dev.adogtame.vieerr.xyz
+AWS_PROFILE=bier-personal npx tsx e2e/run.ts A B        # solo algunos (C a G necesitan A y B en la misma ejecución)
+E2E_BASE=http://localhost:5173 npx tsx e2e/run.ts       # contra `npm run dev` (el proxy usa la API de dev)
+```
+
+- Necesita Chrome (`CHROME_PATH`, por omisión `/usr/bin/google-chrome`) y credenciales de AWS con `logs:FilterLogEvents`: SES está en *sandbox* y los enlaces de correo se leen de los registros de la función `Events` de Auth (`enlace de correo (solo dev)`).
+- El administrador sale de `/home/vier/dev/adogtame/.secrets/dev-admin.txt` (`E2E_ADMIN_FILE`); la contraseña no se imprime.
+- Cada ejecución crea cuentas `e2e-web-<letra>-<marca>@example.com` que no se limpian. Las capturas (fallas, perfil, ficha, menú a 360 px…) quedan en `e2e/out/` (ignorada por git). Termina con código 1 si falla un escenario o aparece un error de consola o una respuesta 5xx.
 
 ## Pendientes de Fred
 
@@ -64,7 +99,7 @@ Quedan marcados con `// TODO(Fred): ADO-xx`: página 404 (ADO-34, comodín del r
 
 ## CI/CD y pruebas
 
-- **Pruebas:** la web aún no tiene pruebas automáticas; las convenciones de los demás repos están en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md).
+- **Pruebas:** las pruebas de navegador (`e2e/`) se ejecutan a mano contra dev (no están en el CI porque necesitan AWS y Chrome); las convenciones de los demás repos están en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md).
 - **CI** (`.github/workflows/ci.yml`): en cada *push* y *pull request* a `dev` o `main` corre `npm ci` con Node 20.
 - **Calidad:** el CI corre `npm run lint` y `npm run build` (incluye `tsc -b`).
 - **Despliegue a `dev`:** al unir a `dev`, el CI espera las pruebas y ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).

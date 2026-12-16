@@ -32,7 +32,7 @@ export function instalarMock() {
     let cuerpo: Record<string, unknown> = {};
     let archivo: string | undefined;
     if (init?.body instanceof FormData) {
-      const f = init.body.get("file");
+      const f = init.body.get("file") ?? init.body.get("foto");
       if (f instanceof File) archivo = await leerArchivo(f);
     } else if (typeof init?.body === "string") {
       cuerpo = JSON.parse(init.body) as Record<string, unknown>;

@@ -5,6 +5,7 @@ import { esApiError, esCancelacion } from "../api/errores.ts";
 import { authApi } from "../api/servicios.ts";
 import type { Usuario } from "../api/tipos.ts";
 import { puede } from "../util/roles.ts";
+import { marcarSalida } from "./salida.ts";
 import { Contexto, nombreDe, type ValorSesion } from "./useSesion.ts";
 
 export function SesionProvider({ children }: { children: ReactNode }) {
@@ -71,6 +72,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cerrar = useCallback(async (todas: boolean) => {
+    marcarSalida();
     try {
       await authApi.logout(todas);
     } finally {

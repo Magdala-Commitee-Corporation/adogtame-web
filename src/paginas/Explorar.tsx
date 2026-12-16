@@ -14,6 +14,7 @@ import { mensajeDe } from "../hooks/useEnvio.ts";
 import { useSesion } from "../sesion/useSesion.ts";
 import { ETIQUETA_PELAJE, ETIQUETA_ROL, ETIQUETA_SEXO, ETIQUETA_TAMANO, edadTexto, fechaLarga } from "../util/formato.ts";
 
+const POR_PAGINA = 24;
 const CLAVES_FILTRO = ["q", "raza", "color", "edad", "tamano", "sexo", "pelaje", "esterilizado", "publicadoDesde"] as const;
 
 export function Inicio() {
@@ -23,7 +24,14 @@ export function Inicio() {
   const razas = useCarga((signal) => dogsApi.razas({ signal }), []);
   const colores = useCarga((signal) => dogsApi.colores({ signal }), []);
   const clave = params.toString();
-  const perros = useCarga((signal) => dogsApi.listar(filtros as FiltrosPerros, { signal }), [clave]);
+  const pagina = Math.max(1, Number(params.get("pagina")) || 1);
+  const perros = useCarga((signal) => dogsApi.listar({ ...(filtros as FiltrosPerros), pagina, limite: POR_PAGINA }, { signal }), [clave]);
+  const irA = (n: number) => {
+    const p = new URLSearchParams(params);
+    if (n > 1) p.set("pagina", String(n));
+    else p.delete("pagina");
+    setParams(p);
+  };
   const hayFiltros = CLAVES_FILTRO.some((k) => filtros[k]);
 
   const set = (k: (typeof CLAVES_FILTRO)[number]) => (e: { target: { value: string } }) => setBorrador({ ...borrador, [k]: e.target.value });
@@ -70,6 +78,7 @@ export function Inicio() {
       <section aria-label="Resultados">
         <Resultado
           carga={perros}
+          esVacio={(d) => d.items.length === 0}
           vacio={
             <Vacio titulo="No encontramos perros con esos filtros">
               <p>Prueba con otros criterios o quita algunos filtros.</p>
@@ -79,8 +88,15 @@ export function Inicio() {
         >
           {(l) => (
             <>
-              <p className="conteo">{l.length === 1 ? "1 perro disponible" : `${l.length} perros disponibles`}</p>
-              <RejillaPerros>{l.map((p) => <TarjetaPerro key={p.idPerro} perro={p} />)}</RejillaPerros>
+              <p className="conteo">{l.total === 1 ? "1 perro disponible" : `${l.total} perros disponibles`}</p>
+              <RejillaPerros>{l.items.map((p) => <TarjetaPerro key={p.idPerro} perro={p} />)}</RejillaPerros>
+              {l.total > POR_PAGINA && (
+                <nav className="fila-acciones" aria-label="Paginación">
+                  <button type="button" className="boton boton--secundario" disabled={pagina <= 1} onClick={() => irA(pagina - 1)}>Anterior</button>
+                  <span className="nota">Página {l.pagina} de {Math.ceil(l.total / l.limite)}</span>
+                  <button type="button" className="boton boton--secundario" disabled={pagina * l.limite >= l.total} onClick={() => irA(pagina + 1)}>Siguiente</button>
+                </nav>
+              )}
             </>
           )}
         </Resultado>
