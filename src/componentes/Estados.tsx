@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ApiError } from "../api/errores.ts";
+import { Huella } from "./Huella.tsx";
 import type { EstadoCarga } from "../hooks/useCarga.ts";
 
 export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
@@ -14,7 +15,7 @@ export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
 export function Vacio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
     <div className="estado estado--vacio">
-      <span className="estado__icono" aria-hidden="true">🐾</span>
+      <span className="estado__icono" aria-hidden="true"><Huella /></span>
       <h2>{titulo}</h2>
       {children && <div>{children}</div>}
     </div>
@@ -25,7 +26,7 @@ export function ErrorCarga({ error, alReintentar }: { error: Error; alReintentar
   const mensaje = error instanceof ApiError ? error.mensaje : "No pudimos cargar la información. Inténtalo de nuevo.";
   return (
     <div className="estado estado--error" role="alert">
-      <span className="estado__icono" aria-hidden="true">⚠️</span>
+      <span className="estado__icono" aria-hidden="true">!</span>
       <h2>Algo salió mal</h2>
       <p>{mensaje}</p>
       {alReintentar && (
