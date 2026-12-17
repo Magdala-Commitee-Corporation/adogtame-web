@@ -33,6 +33,7 @@ export function Inicio() {
     setParams(p);
   };
   const hayFiltros = CLAVES_FILTRO.some((k) => filtros[k]);
+  const destacados = hayFiltros ? [] : (perros.datos?.items ?? []).filter((p) => p.fotoPrincipal && p.estado !== "adoptado").slice(0, 3);
 
   const set = (k: (typeof CLAVES_FILTRO)[number]) => (e: { target: { value: string } }) => setBorrador({ ...borrador, [k]: e.target.value });
   const activos = (l?: { id: number; nombre: string; activo: boolean }[]) =>
@@ -51,9 +52,18 @@ export function Inicio() {
 
   return (
     <>
-      <section className="hero">
-        <h1>Encuentra a tu próximo mejor amigo</h1>
-        <p>Perros que esperan un hogar, publicados por personas, rescatistas y refugios.</p>
+      <section className={`hero ${hayFiltros ? "hero--compacto" : ""}`}>
+        <div className="hero__texto">
+          <h1>Encuentra a tu próximo mejor amigo</h1>
+          <p>Perros que esperan un hogar, publicados por personas, rescatistas y refugios.</p>
+        </div>
+        <div className="hero__arcos" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div className="hero__arco" key={i}>
+              {destacados[i] && <Foto clave={destacados[i].fotoPrincipal} alt="" />}
+            </div>
+          ))}
+        </div>
       </section>
       <details className="filtros" open={hayFiltros}>
         <summary>Filtrar perros{hayFiltros ? " (activos)" : ""}</summary>

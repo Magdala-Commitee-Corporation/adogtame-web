@@ -64,10 +64,12 @@ export function TarjetaPerro({ perro, favorito = true, alCambiarFavorito, accion
         <h3>
           <Link to={`/perros/${perro.idPerro}`}>{perro.nombre}</Link>
         </h3>
-        <p className="tarjeta-perro__datos">
-          {[edadTexto(perro.fechaNacimiento), ETIQUETA_TAMANO[perro.tamano], ETIQUETA_SEXO[perro.sexo]].filter(Boolean).join(" · ")}
-        </p>
         {perro.raza && <p className="tarjeta-perro__raza">{perro.raza.nombre}</p>}
+        <ul className="tarjeta-perro__datos">
+          {[edadTexto(perro.fechaNacimiento), ETIQUETA_TAMANO[perro.tamano], ETIQUETA_SEXO[perro.sexo]].filter(Boolean).map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
         {pie}
         {acciones && <div className="tarjeta-perro__acciones">{acciones}</div>}
       </div>

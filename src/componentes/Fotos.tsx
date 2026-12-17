@@ -1,3 +1,4 @@
+import { Huella } from "./Huella.tsx";
 import { urlFoto } from "../api/servicios.ts";
 
 export function Foto({ clave, alt, className }: { clave?: string | null; alt: string; className?: string }) {
@@ -5,7 +6,7 @@ export function Foto({ clave, alt, className }: { clave?: string | null; alt: st
   if (!url) {
     return (
       <div className={`foto foto--vacia ${className ?? ""}`} role="img" aria-label={alt}>
-        <span aria-hidden="true">🐶</span>
+        <Huella />
       </div>
     );
   }

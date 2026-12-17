@@ -5,6 +5,7 @@ import { useSesion } from "../sesion/useSesion.ts";
 import { ETIQUETA_ROL } from "../util/formato.ts";
 import { useAvisos } from "./useAvisos.ts";
 import { IndicadorCarga } from "./IndicadorCarga.tsx";
+import { Huella } from "./Huella.tsx";
 import { Menu } from "./Menu.tsx";
 
 const modoMock = import.meta.env.VITE_API_MOCK === "true";
@@ -103,7 +104,7 @@ export function Layout() {
       <header className="cabecera">
         <div className="contenedor cabecera__fila">
           <Link to="/" className="marca" aria-label="Adogtame, inicio">
-            <span className="marca__huella" aria-hidden="true">🐾</span>
+            <span className="marca__huella" aria-hidden="true"><Huella /></span>
             Adogtame
           </Link>
           <button
