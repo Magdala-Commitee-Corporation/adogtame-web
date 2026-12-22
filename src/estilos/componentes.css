@@ -1,0 +1,186 @@
+/* Componentes reutilizables */
+
+/* Botones */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 700;
+  min-height: 46px; padding: 0.6em 1.4em; border-radius: 999px; border: 2px solid var(--primario);
+  background: var(--primario); color: #fff; text-decoration: none; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+}
+.boton:hover { background: var(--primario-oscuro); border-color: var(--primario-oscuro); color: #fff; }
+.boton:active { transform: translateY(1px); }
+.boton:disabled, .boton--inactivo { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
+.boton--secundario { background: transparent; color: var(--primario); }
+.boton--secundario:hover { background: var(--primario-suave); color: var(--primario-oscuro); border-color: var(--primario); }
+.boton--peligro { background: var(--peligro); border-color: var(--peligro); }
+.boton--peligro:hover { background: #8e1d17; border-color: #8e1d17; }
+.boton--peligro-suave { background: transparent; color: var(--peligro); border-color: var(--peligro); }
+.boton--peligro-suave:hover { background: var(--peligro-suave); color: var(--peligro); border-color: var(--peligro); }
+.boton--pequeno { min-height: 40px; padding: 0.35em 1.1em; font-size: 0.92rem; }
+.boton--ancho { width: 100%; }
+.boton-icono {
+  min-width: 36px; min-height: 36px; border: 1px solid var(--borde-fuerte); border-radius: 50%; background: var(--superficie);
+  color: var(--texto); cursor: pointer; font: inherit; line-height: 1;
+}
+.boton-icono:hover { background: var(--fondo-2); }
+.boton-icono:disabled { opacity: 0.4; cursor: not-allowed; }
+.fila-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block: 14px; }
+
+/* Formularios */
+.formulario { display: flex; flex-direction: column; gap: 16px; }
+.formulario__fila { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .formulario__fila { grid-template-columns: 1fr 1fr; } }
+.campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.campo > label, .campo > legend { font-weight: 700; font-size: 0.92rem; padding: 0; color: var(--primario-oscuro); }
+.campo__req { color: var(--peligro); }
+.campo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .campo select, .campo textarea {
+  font: inherit; color: var(--texto); background: var(--superficie); border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio-md);
+  padding: 0.6em 0.9em; min-height: 46px; width: 100%; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.campo input:hover:not([readonly]), .campo select:hover, .campo textarea:hover { border-color: var(--primario); }
+.campo input[readonly] { background: var(--fondo-2); color: var(--texto-suave); }
+.campo textarea { resize: vertical; }
+.campo select {
+  appearance: none; padding-right: 2.4em; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2312433c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 1em center; background-size: 12px 8px;
+}
+.campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible { outline: none; border-color: var(--primario); box-shadow: 0 0 0 4px rgba(255, 184, 28, 0.55); border-radius: var(--radio-md); }
+.campo--error input, .campo--error select, .campo--error textarea { border-color: var(--peligro); }
+.campo__ayuda { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.campo__error { margin: 0; font-size: 0.875rem; color: var(--peligro); font-weight: 600; }
+.campo--casilla { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campo--casilla input { width: 22px; height: 22px; accent-color: var(--primario); }
+.campo--casilla > label { font-weight: 600; }
+.campo--casilla .campo__error { flex-basis: 100%; }
+.pagina-estrecha { max-width: 480px; margin-inline: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 26px 22px; box-shadow: var(--sombra); margin-top: 8px; }
+.pagina-media { max-width: 760px; margin-inline: auto; }
+.enlaces-formulario { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; font-size: 0.95rem; }
+@media (min-width: 560px) { .pagina-estrecha { padding: 34px 36px; margin-top: 20px; } }
+
+/* Cajas y alertas */
+.caja { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; margin-block: 18px; box-shadow: var(--sombra); }
+.caja h2 { font-size: 1.25rem; }
+.caja--peligro { border-color: var(--peligro); background: #fffafa; }
+.caja--aviso { background: var(--sol-suave); border-color: #ecd28a; }
+.caja--salud { background: var(--primario-suave); border-color: #b4d3c6; box-shadow: none; }
+.caja--demo { background: var(--sol-suave); border-style: dashed; border-color: var(--sol-fuerte); box-shadow: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.alerta { padding: 12px 16px; border-radius: var(--radio-md); margin-block: 12px; border: 1px solid; }
+.alerta--error { background: var(--peligro-suave); border-color: #e9aaa5; color: #7a1812; }
+.alerta--exito { background: var(--acento-suave); border-color: #9ccfc2; color: #0f3a31; }
+.alerta--info { background: var(--sol-suave); border-color: #ecd28a; color: var(--aviso); }
+.nota { color: var(--texto-suave); font-size: 0.92rem; }
+.lista-simple { list-style: none; padding: 0; margin: 0 0 0.8em; }
+.lista-simple li { margin-bottom: 4px; }
+
+/* Estados de carga, vacío y error */
+.estado { text-align: center; padding: 56px 20px; color: var(--texto-suave); max-width: 520px; margin-inline: auto; }
+.estado h2 { color: var(--primario-oscuro); }
+.estado__icono {
+  display: grid; place-items: center; width: 84px; height: 104px; margin: 0 auto 16px; border-radius: var(--arco);
+  background: var(--sol-suave); color: var(--primario); font-size: 2.3rem;
+}
+.estado__icono svg { width: 38px; height: 38px; }
+.estado--error { background: var(--peligro-suave); border-radius: var(--radio); color: #7a1812; max-width: none; }
+.estado--error h2 { color: #7a1812; }
+.estado--error .estado__icono { background: #fff; color: var(--peligro); }
+.spinner {
+  display: inline-block; width: 38px; height: 38px; border: 4px solid var(--sol-suave); border-top-color: var(--primario);
+  border-radius: 50%; animation: giro 0.8s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+/* La carga de listados muestra el esqueleto de la rejilla, no un giro suelto. */
+.estado--cargando { padding-block: 40px; }
+
+/* Insignias */
+.insignia { display: inline-block; padding: 0.12em 0.75em; border-radius: 999px; background: var(--sol-suave); color: var(--aviso); font-size: 0.82rem; font-weight: 700; }
+.insignia--adoptado { position: absolute; top: 12px; left: 12px; background: var(--primario); color: #fff; font-size: 0.85rem; padding: 0.25em 0.95em; z-index: 1; }
+.insignia--verificado { background: var(--primario-suave); color: var(--primario-oscuro); }
+.insignia--peligro { background: var(--peligro-suave); color: var(--peligro); }
+.tarjeta-perro .insignia--adoptado, .tarjeta-perro .insignia--peligro { top: auto; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.tarjeta-perro .insignia--segunda { bottom: 50px; }
+.ficha .insignia--adoptado { position: static; }
+.estado-pill { display: inline-block; padding: 0.15em 0.85em; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+.estado-pill--pendiente { background: var(--sol-suave); color: var(--aviso); }
+.estado-pill--aceptada { background: var(--acento-suave); color: #0f3a31; }
+.estado-pill--rechazada, .estado-pill--cancelada { background: #e6e9e1; color: var(--texto-suave); }
+
+/* Diálogo de confirmación */
+.dialogo { border: 0; border-radius: var(--radio); padding: 0; max-width: min(480px, calc(100vw - 32px)); width: 100%; box-shadow: 0 20px 60px rgba(10, 45, 40, 0.4); color: var(--texto); background: var(--superficie); }
+.dialogo::backdrop { background: rgba(10, 45, 40, 0.6); }
+.dialogo[open] { animation: aparecer 0.18s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.dialogo__cuerpo { padding: 24px; }
+.dialogo__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.dialogo__mensaje ul { padding-left: 1.2em; margin-top: 0; }
+.avisos { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 150; display: flex; justify-content: center; pointer-events: none; }
+.aviso-flotante {
+  pointer-events: auto; margin: 0; background: var(--primario-oscuro); color: #fff; padding: 0.7em 0.7em 0.7em 1.3em; border-radius: 999px;
+  display: flex; align-items: center; gap: 10px; box-shadow: var(--sombra-alta); max-width: 560px; border: 2px solid var(--sol);
+  animation: aparecer 0.2s ease-out;
+}
+.aviso-flotante .boton-icono { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); flex: none; }
+.aviso-flotante .boton-icono:hover { background: rgba(255, 255, 255, 0.15); }
+
+/* Fotos */
+.foto { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--fondo-2); }
+.foto--vacia { display: grid; place-items: center; min-height: 120px; color: var(--primario); background: var(--sol-suave); }
+.foto--vacia svg { width: 34%; max-width: 64px; min-width: 22px; height: auto; opacity: 0.85; }
+
+/* Tarjetas de perros: la foto va en arco, como la puerta de una casita */
+.rejilla-perros { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 520px) { .rejilla-perros { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 860px) { .rejilla-perros { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
+@media (min-width: 1100px) { .rejilla-perros { grid-template-columns: repeat(4, 1fr); } }
+.tarjeta-perro {
+  position: relative; display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: var(--radio); padding: 10px; box-shadow: var(--sombra); transition: box-shadow 0.2s, transform 0.2s;
+}
+.tarjeta-perro:hover { box-shadow: var(--sombra-alta); transform: translateY(-3px); }
+.tarjeta-perro__foto { position: relative; aspect-ratio: 5 / 6; background: var(--fondo-2); border-radius: var(--arco); overflow: hidden; }
+.tarjeta-perro__foto .foto { transition: transform 0.4s ease; }
+.tarjeta-perro:hover .tarjeta-perro__foto .foto { transform: scale(1.04); }
+.tarjeta-perro__enlace { display: block; border-radius: var(--arco); }
+.tarjeta-perro__fav {
+  position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 254, 251, 0.95);
+  font-size: 1.4rem; color: var(--coral); cursor: pointer; box-shadow: var(--sombra); display: grid; place-items: center; line-height: 1;
+  transition: transform 0.15s, background-color 0.15s;
+}
+.tarjeta-perro__fav:hover { transform: scale(1.08); }
+.tarjeta-perro__fav.activo { background: var(--coral); color: #fff; }
+.tarjeta-perro__cuerpo { padding: 14px 8px 8px; display: flex; flex-direction: column; flex: 1; }
+.tarjeta-perro__cuerpo h3 { margin-bottom: 2px; font-size: 1.35rem; }
+.tarjeta-perro__cuerpo h3 a { color: var(--primario-oscuro); text-decoration: none; }
+.tarjeta-perro__cuerpo h3 a:hover { color: var(--primario); text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--sol); text-underline-offset: 4px; }
+.tarjeta-perro__raza { margin: 0 0 10px; color: var(--texto-suave); font-size: 0.95rem; }
+.tarjeta-perro__datos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; }
+.tarjeta-perro__datos li { background: var(--fondo); color: var(--primario-oscuro); font-size: 0.82rem; font-weight: 600; padding: 0.2em 0.75em; border-radius: 999px; border: 1px solid var(--borde); }
+.tarjeta-perro__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.recomendacion { margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--borde-fuerte); font-size: 0.93rem; }
+.recomendacion h4 { color: var(--acento); margin-bottom: 2px; }
+.recomendacion h4:not(:first-child) { color: var(--aviso); }
+.recomendacion p { margin-bottom: 8px; }
+
+/* Tablas que se vuelven tarjetas en móvil */
+.tabla-envoltura { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; background: var(--superficie); }
+.tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.tabla tr { display: block; border: 1px solid var(--borde); border-radius: var(--radio-md); margin-bottom: 12px; padding: 8px 14px; box-shadow: var(--sombra); }
+.tabla td { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; word-break: break-word; }
+.tabla td::before { content: attr(data-etiqueta); font-weight: 700; color: var(--texto-suave); }
+.tabla__acciones { flex-wrap: wrap; justify-content: flex-start !important; gap: 8px !important; }
+.tabla__acciones::before { content: none !important; }
+@media (min-width: 760px) {
+  .tabla thead { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
+  .tabla thead th { font-size: 0.85rem; color: var(--texto-suave); font-weight: 700; border-bottom: 2px solid var(--borde-fuerte); }
+  .tabla tr { display: table-row; border: 0; border-bottom: 1px solid var(--borde); margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+  .tabla th, .tabla td { display: table-cell; padding: 12px 8px; text-align: left; }
+  .tabla td::before { content: none; }
+}
+
+/* Selector de una sola foto (perfil, refugio) */
+.selector-foto__etiqueta { font-weight: 700; }
+.selector-foto__fila { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.selector-foto__vista { width: 96px; height: 96px; min-height: 0; flex: none; border-radius: 16px; object-fit: cover; }
+.selector-foto__vista--redonda { border-radius: 50%; }
