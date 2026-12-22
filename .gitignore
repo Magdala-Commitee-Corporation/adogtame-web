@@ -26,3 +26,4 @@ dist-ssr
 .sst
 .env*
 e2e/out/
+coverage/

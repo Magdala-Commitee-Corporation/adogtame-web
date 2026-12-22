@@ -99,8 +99,7 @@ Quedan marcados con `// TODO(Fred): ADO-xx`: página 404 (ADO-34, comodín del r
 
 ## CI/CD y pruebas
 
-- **Pruebas:** las pruebas de navegador (`e2e/`) se ejecutan a mano contra dev (no están en el CI porque necesitan AWS y Chrome); las convenciones de los demás repos están en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md).
-- **CI** (`.github/workflows/ci.yml`): en cada *push* y *pull request* a `dev` o `main` corre `npm ci` con Node 20.
-- **Calidad:** el CI corre `npm run lint` y `npm run build` (incluye `tsc -b`).
-- **Despliegue a `dev`:** al unir a `dev`, el CI espera las pruebas y ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).
+- **Pruebas:** `npm test` corre las unitarias (`test/`, Vitest) y `npm run test:coverage` exige el mínimo sobre la lógica sin interfaz (`vitest.config.ts`). Las pruebas de navegador (`e2e/`) se ejecutan a mano contra dev (no están en el CI porque necesitan AWS y Chrome); las convenciones de los demás repos están en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md).
+- **CI** (`.github/workflows/ci.yml`): en cada *pull request* a `dev`, `testing` o `main`, y en cada *push* a `testing`, corre con Node 24 lint (oxlint), `build` (incluye `tsc -b`) y pruebas unitarias (Vitest). En los PR a `testing` o `main` y en los *push* a `testing` exige además cobertura mínima (90 % de líneas y ramas, 85 % de funciones) y `npm audit` sin vulnerabilidades altas en las dependencias de producción. El check `CI` resume el resultado. No accede a AWS.
+- **Despliegue a `dev`:** al unir a `dev`, `.github/workflows/cd.yml` valida con el CI y luego ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).
 - **Producción:** el trabajo `deploy-prod` (rama `main`) está **desactivado**: solo corre si la variable `DEPLOY_PROD` vale `true` y existe `AWS_DEPLOY_ROLE_ARN_PROD`.
